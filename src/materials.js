@@ -122,7 +122,7 @@ export function createJewelryStudioEnv(renderer, mood = 'midnight') {
   // Deep high-contrast studio enclosure (negative fill gives gold & diamonds sculpted dark-vs-light contrast!)
   const shellGeo = new THREE.SphereGeometry(32, 28, 20);
   const shellMat = new THREE.MeshBasicMaterial({
-    color: isVendome ? new THREE.Color('#2d251b') : isBacklit ? new THREE.Color('#020d08') : new THREE.Color('#040c09'),
+    color: isVendome ? new THREE.Color('#14100b') : isBacklit ? new THREE.Color('#020d08') : new THREE.Color('#040c09'),
     side: THREE.BackSide,
   });
   envScene.add(new THREE.Mesh(shellGeo, shellMat));
@@ -150,42 +150,46 @@ export function createJewelryStudioEnv(renderer, mood = 'midnight') {
   };
 
   // Primary overhead warm champagne softbox
-  addPanel('#fff5de', isVendome ? 7.5 : 9.5, [0, 18, 6], [0, 0, 0], 16, 7);
+  addPanel('#fff4dc', isVendome ? 6.2 : 8.2, [0, 18, 6], [0, 0, 0], 14, 6.5);
 
-  // Crisp left-front key strip light elevated slightly so crystal bevels blaze while flat centers stay rich emerald!
-  addPanel('#fffaf0', isVendome ? 8.2 : 10.5, [-14, 12, 13], [0, 0, 0], 4.4, 18);
+  // Crisp left-front key strip light elevated slightly so crystal bevels blaze while centers stay rich emerald!
+  addPanel('#fffaf0', isVendome ? 6.8 : 9.2, [-14, 12, 13], [0, 0, 0], 4.2, 16);
 
   // Right-front champagne fill strip
-  addPanel('#ffe2ad', isVendome ? 6.5 : 7.8, [15, 9, 12], [0, 0, 0], 4.2, 16);
+  addPanel('#ffe2ad', isVendome ? 5.2 : 6.8, [15, 9, 12], [0, 0, 0], 4.0, 14);
 
-  // Sculpted dark negative-fill cards (gives diamonds "hearts & arrows" contrast and 18K gold warm depth!)
-  addPanel('#0a0806', 1.0, [-7, -2, 16], [0, 0, 0], 4.5, 14);
-  addPanel('#0a0806', 1.0, [8, 1, 15], [0, 0, 0], 4.5, 14);
+  // Sculpted dark negative-fill velvet flags on BOTH front (+Z) and back (-Z):
+  // Essential Cartier/VCA lightbox technique — gives 18K gold liquid amber-to-champagne contrast and
+  // keeps dorsal watchmaker gears tack-sharp with zero blown-out reflection fog!
+  addPanel('#080604', 1.0, [-7, -2, 16], [0, 0, 0], 5.5, 16);
+  addPanel('#080604', 1.0, [8, 1, 15], [0, 0, 0], 5.5, 16);
+  addPanel('#080604', 1.0, [-6, -1, -16], [0, 0, 0], 6.0, 16);
+  addPanel('#080604', 1.0, [6.5, 1.5, -16], [0, 0, 0], 6.0, 16);
 
-  // Rear crisp rim softboxes (ignites crystal bevel edges & dorsal watchmaker gears!)
-  addPanel('#eafff5', isBacklit ? 16.0 : 9.5, [-14, 6, -15], [0, 0, 0], 5.5, 18);
-  addPanel('#fff1d0', isBacklit ? 13.0 : 8.5, [14, -2, -15], [0, 0, 0], 5.5, 18);
+  // Rear crisp flanking rim softboxes (sculpts dorsal watchmaker gears & crystal rims without flat glare!)
+  addPanel('#eefff7', isBacklit ? 13.5 : 6.8, [-15, 8, -14], [0, 0, 0], 4.4, 15);
+  addPanel('#fff0cc', isBacklit ? 11.0 : 6.2, [15, 4, -14], [0, 0, 0], 4.4, 15);
 
-  // Luminous backlit emerald-mint radiance panel behind butterfly so translucent crystals GLOW from within!
-  addPanel('#36f296', isBacklit ? 11.5 : 4.2, [0, -1, -19], [0, 0, 0], 22, 20);
+  // Subtle balanced rear soft studio panel (never overpowers dorsal watchmaker gears!)
+  addPanel('#f4fff9', isBacklit ? 6.5 : 1.35, [0, -1, -21], [0, 0, 0], 16, 14);
 
-  // Warm gold floor bounce panel
-  addPanel('#d4aa60', isVendome ? 4.2 : 2.6, [0, -17, 5], [0, 0, 0], 22, 16);
+  // Warm antique-gold floor bounce panel
+  addPanel('#c99a48', isVendome ? 2.6 : 2.2, [0, -17, 5], [0, 0, 0], 18, 14);
 
   // High-HDR pinpoint diamond fire kickers (razor-sharp reflections on flat diamond facets!)
   const kickers = [
-    ['#ffffff', 34, [-9, 13, 14], 0.95],
-    ['#fff7e2', 30, [10, 14, 12], 0.9],
-    ['#e6f7ff', 32, [2, 16, 15], 0.85],
-    ['#ffffff', 28, [-16, 2, 8], 0.9],
-    ['#fff0c8', 30, [17, 8, 4], 0.9],
-    ['#dcffe8', 26, [-7, -8, 16], 0.8],
-    ['#ffffff', 28, [8, -7, 15], 0.8],
-    ['#ffffff', 32, [0, 11, -16], 1.0],
-    ['#e4fff0', 26, [-12, 11, -11], 0.85],
-    ['#fff4d8', 26, [13, 10, -11], 0.85],
-    ['#ffffff', 28, [-3, 5, 17], 0.7],
-    ['#fff8e6', 28, [5, -2, 17], 0.7],
+    ['#ffffff', 32, [-9, 13, 14], 0.9],
+    ['#fff7e2', 28, [10, 14, 12], 0.85],
+    ['#e6f7ff', 30, [2, 16, 15], 0.8],
+    ['#ffffff', 26, [-16, 2, 8], 0.85],
+    ['#fff0c8', 28, [17, 8, 4], 0.85],
+    ['#e8fff5', 24, [-7, -8, 16], 0.75],
+    ['#ffffff', 26, [8, -7, 15], 0.75],
+    ['#ffffff', 24, [0, 12, -16], 0.85],
+    ['#fff6e4', 22, [-12, 11, -11], 0.8],
+    ['#fff4d8', 22, [13, 10, -11], 0.8],
+    ['#ffffff', 26, [-3, 5, 17], 0.65],
+    ['#fff8e6', 26, [5, -2, 17], 0.65],
   ];
   for (const [col, inten, pos, rad] of kickers) {
     addKickerDisc(col, inten, pos, rad);
@@ -197,17 +201,59 @@ export function createJewelryStudioEnv(renderer, mood = 'midnight') {
 }
 
 /**
- * Creates the calibrated High-Jewelry PBR Material Library with true Beer-Lambert translucent
- * green crystal refraction (zero chalky emissive wash!) and VVS1 high-contrast diamond brilliance.
+ * Enhances flat-faceted brilliant-cut diamonds with crisp GIA VVS1 internal total-internal-reflection
+ * facet contrast ("hearts & arrows" deep icy charcoal vs blinding-white facets) and spectral rainbow fire!
+ */
+function enhanceDiamondBrilliance(mat, fireStrength = 0.45) {
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <tonemapping_fragment>',
+      /* glsl */ `
+      {
+        vec3 nView = normalize(normal);
+        vec3 vDir = normalize(vViewPosition);
+        // Discrete per-facet orientation hash produces razor-sharp alternating platinum-charcoal / mirror-white diamond facets!
+        float ndv = clamp(dot(nView, vDir), 0.0, 1.0);
+        float facetAngle = atan(nView.y, nView.x);
+        float crownWave = sin(facetAngle * 8.0 + floor(ndv * 6.0) * 1.9 + ndv * 9.0);
+        float pavilionWave = cos(facetAngle * 12.0 - ndv * 15.0);
+        float facetVal = 0.5 + 0.35 * crownWave + 0.15 * pavilionWave;
+        // True colorless GIA D-color VVS1 contrast: crisp dark silver-charcoal facets (0.28) vs blazing white (1.68)
+        float crispCut = mix(0.28, 1.68, smoothstep(0.26, 0.74, facetVal));
+
+        // Delicate balanced RGB prismatic dispersion fire on steep crown & star facets (zero blue wash!)
+        vec3 rDir = reflect(-vDir, nView);
+        float dispR = pow(max(0.0, sin(rDir.x * 14.0 + rDir.y * 10.0 + 0.0)), 10.0);
+        float dispG = pow(max(0.0, sin(rDir.x * 14.5 + rDir.y * 10.3 + 0.95)), 10.0);
+        float dispB = pow(max(0.0, sin(rDir.x * 15.1 + rDir.y * 10.7 + 1.95)), 10.0);
+        vec3 rainbowFire = vec3(dispR * 1.08, dispG * 1.02, dispB * 1.06) * ${fireStrength.toFixed(2)} * (0.28 + 0.72 * (1.0 - ndv));
+
+        // Crisp neutral-white star scintillation on bright table/bezel facets
+        float glint = pow(max(0.0, abs(sin(dot(nView, vec3(0.45, 0.72, 0.52)) * 10.5))), 12.0) * 1.05 * smoothstep(0.42, 0.78, facetVal);
+
+        // Pure colorless D-color diamond luminance (keeps pavé rails dazzling sparkling white from every distance!)
+        vec3 baseVal = mix(vec3(0.95, 0.97, 1.0), vec3(1.0), smoothstep(0.2, 0.7, facetVal));
+        gl_FragColor.rgb = gl_FragColor.rgb * crispCut * baseVal + rainbowFire + vec3(glint);
+      }
+      #include <tonemapping_fragment>
+      `
+    );
+  };
+  mat.customProgramCacheKey = () => `diamond_brilliance_v3_${fireStrength}`;
+}
+
+/**
+ * Creates the calibrated High-Jewelry PBR Material Library with sculpted 3D domed emerald cabochons,
+ * root-to-tip botanical celadon crystal gradients, pure 18K Parisian gold, and high-fire cut diamonds.
  */
 export function createJewelryMaterials() {
   const crystalNormal = createCrystalNormalTexture(128, false);
   const frostedNormal = createCrystalNormalTexture(128, true);
   const brushedRough = createBrushedRoughnessTexture(128);
 
-  // 1. 18K Haute Joaillerie Mirror-Polished Champagne-Yellow Gold
+  // 1. 18K Haute Joaillerie Mirror-Polished Champagne-Yellow Gold (rich Vendôme luster!)
   const goldPolished = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#e6bc65'),
+    color: new THREE.Color('#dfae50'),
     metalness: 0.98,
     roughness: 0.14,
     clearcoat: 0.35,
@@ -218,7 +264,7 @@ export function createJewelryMaterials() {
 
   // 2. 18K Warm Filigree Gold (scrollwork, bezels, fine botanical ribs)
   const goldFiligree = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#ddb056'),
+    color: new THREE.Color('#d49e42'),
     metalness: 0.97,
     roughness: 0.17,
     clearcoat: 0.25,
@@ -228,151 +274,152 @@ export function createJewelryMaterials() {
 
   // 3. Satin-Brushed Horological Gold (watchmaker gears & bridges)
   const goldHorology = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#d8a84e'),
+    color: new THREE.Color('#ce973d'),
     metalness: 0.96,
-    roughness: 0.22,
+    roughness: 0.23,
     roughnessMap: brushedRough,
     clearcoat: 0.2,
     clearcoatRoughness: 0.16,
-    envMapIntensity: 1.45,
+    envMapIntensity: 1.38,
   });
 
   // 4. Deep Antique Bronze-Obsidian Recessed Thorax Chamber Lining
   const goldDarkRecess = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#1c1409'),
-    metalness: 0.88,
-    roughness: 0.45,
-    envMapIntensity: 0.65,
+    color: new THREE.Color('#181006'),
+    metalness: 0.86,
+    roughness: 0.48,
+    envMapIntensity: 0.45,
   });
 
-  // 5. Deep Royal Colombian Translucent Emerald Crystal
-  // Vivid emerald crystal refracting the luminous studio backdrop with rich Beer-Lambert volume depth!
+  // 5. Deep Royal Colombian Muzo Translucent Emerald Cabochon Crystal (pure vibrant emerald, zero olive cast!)
   const emeraldDeep = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#1fd472'),
-    attenuationColor: new THREE.Color('#004d24'),
-    attenuationDistance: 0.36,
-    transmission: 0.89,
+    color: new THREE.Color('#00c462'),
+    attenuationColor: new THREE.Color('#004020'),
+    attenuationDistance: 0.24,
+    transmission: 0.86,
     ior: 1.58,
-    thickness: 0.92,
-    roughness: 0.035,
+    thickness: 1.0,
+    roughness: 0.022,
     metalness: 0.0,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.02,
-    specularIntensity: 1.25,
-    specularColor: new THREE.Color('#d6ffe6'),
+    clearcoatRoughness: 0.014,
+    specularIntensity: 1.55,
+    specularColor: new THREE.Color('#dcfff0'),
     normalMap: crystalNormal,
-    normalScale: new THREE.Vector2(0.055, 0.055),
-    emissive: new THREE.Color('#022e16'),
-    emissiveIntensity: 0.18,
-    envMapIntensity: 1.75,
+    normalScale: new THREE.Vector2(0.04, 0.04),
+    emissive: new THREE.Color('#00381b'),
+    emissiveIntensity: 0.20,
+    envMapIntensity: 1.85,
     side: THREE.DoubleSide,
   });
 
-  // 6. Luminous Translucent Pale Celadon / Mint Crystal (inner botanical wing petals)
-  // Translucent water-clear seafoam-emerald glass with delicate pearlescent iridescence!
+  // Dedicated vertex-colored clone for sculpted 3D wing cabochon emeralds (subtle rich dark jewel bezel rim shading!)
+  const emeraldWingDeep = emeraldDeep.clone();
+  emeraldWingDeep.vertexColors = true;
+
+  // 6. Inner Botanical Translucent Emerald-to-Celadon Crystal (driven by per-vertex root-to-tip optical color grading!)
   const emeraldPale = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#8ff2bc'),
-    attenuationColor: new THREE.Color('#11944c'),
-    attenuationDistance: 0.62,
-    transmission: 0.90,
+    color: new THREE.Color('#ffffff'),
+    vertexColors: true,
+    attenuationColor: new THREE.Color('#007a3e'),
+    attenuationDistance: 0.56,
+    transmission: 0.85,
     ior: 1.56,
-    thickness: 0.56,
-    roughness: 0.05,
+    thickness: 0.62,
+    roughness: 0.036,
     metalness: 0.0,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    iridescence: 0.24,
+    clearcoatRoughness: 0.022,
+    iridescence: 0.18,
     iridescenceIOR: 1.38,
-    specularIntensity: 1.15,
-    specularColor: new THREE.Color('#ebfff3'),
+    specularIntensity: 1.35,
+    specularColor: new THREE.Color('#ecfff6'),
     normalMap: crystalNormal,
-    normalScale: new THREE.Vector2(0.07, 0.07),
-    emissive: new THREE.Color('#083d22'),
-    emissiveIntensity: 0.12,
-    envMapIntensity: 1.65,
+    normalScale: new THREE.Vector2(0.052, 0.052),
+    emissive: new THREE.Color('#003018'),
+    emissiveIntensity: 0.14,
+    envMapIntensity: 1.75,
     side: THREE.DoubleSide,
   });
 
   // 7. Frosted Sparkling Mint-Quartz Crystal (crystalline arches crowning the hindwing emerald border)
   const emeraldFrosted = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#c8f7dc'),
-    attenuationColor: new THREE.Color('#2fb86f'),
-    attenuationDistance: 0.72,
-    transmission: 0.76,
+    color: new THREE.Color('#c6fce0'),
+    attenuationColor: new THREE.Color('#139e59'),
+    attenuationDistance: 0.58,
+    transmission: 0.72,
     ior: 1.55,
-    thickness: 0.42,
+    thickness: 0.45,
     roughness: 0.14,
     metalness: 0.02,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
-    iridescence: 0.36,
+    clearcoatRoughness: 0.04,
+    iridescence: 0.35,
     iridescenceIOR: 1.5,
-    specularIntensity: 1.3,
+    specularIntensity: 1.45,
     specularColor: new THREE.Color('#ffffff'),
     normalMap: frostedNormal,
-    normalScale: new THREE.Vector2(0.45, 0.45),
-    emissive: new THREE.Color('#0d3b24'),
-    emissiveIntensity: 0.10,
-    envMapIntensity: 1.85,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    emissive: new THREE.Color('#063620'),
+    emissiveIntensity: 0.12,
+    envMapIntensity: 1.9,
     side: THREE.DoubleSide,
   });
 
   // 8. Pear-Cut Faceted Swallowtail Emerald (razor-sharp planar emerald facets & chromatic fire!)
   const emeraldFaceted = emeraldDeep.clone();
   emeraldFaceted.flatShading = true;
-  emeraldFaceted.roughness = 0.02;
-  emeraldFaceted.dispersion = 0.14;
-  emeraldFaceted.thickness = 1.05;
-  emeraldFaceted.attenuationDistance = 0.34;
+  emeraldFaceted.roughness = 0.016;
+  emeraldFaceted.dispersion = 0.18;
+  emeraldFaceted.thickness = 1.1;
+  emeraldFaceted.attenuationDistance = 0.28;
   emeraldFaceted.envMapIntensity = 2.2;
-  emeraldFaceted.emissive = new THREE.Color('#034221');
-  emeraldFaceted.emissiveIntensity = 0.25;
+  emeraldFaceted.emissive = new THREE.Color('#004020');
+  emeraldFaceted.emissiveIntensity = 0.26;
 
-  // 9. Pavé Brilliant-Cut Diamonds (high-contrast crisp flat facets + prismatic rainbow fire!)
+  // 9. Pavé Brilliant-Cut Diamonds (pure colorless GIA D-color sparkle + delicate micro-dispersion!)
   const diamondPave = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#eef6ff'),
+    color: new THREE.Color('#f7f9fc'),
     metalness: 0.28,
-    roughness: 0.012,
+    roughness: 0.008,
     ior: 2.417,
     reflectivity: 1.0,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.008,
-    iridescence: 0.95,
-    iridescenceIOR: 2.2,
-    iridescenceThicknessMinimum: 160,
-    iridescenceThicknessMaximum: 560,
-    specularIntensity: 1.8,
+    clearcoatRoughness: 0.005,
+    iridescence: 0.42,
+    iridescenceIOR: 2.15,
+    iridescenceThicknessMinimum: 180,
+    iridescenceThicknessMaximum: 480,
+    specularIntensity: 2.0,
     specularColor: new THREE.Color('#ffffff'),
-    emissive: new THREE.Color('#0a1018'),
-    emissiveIntensity: 0.12,
+    emissive: new THREE.Color('#14171c'),
+    emissiveIntensity: 0.08,
+    envMapIntensity: 2.6,
+    flatShading: true,
+  });
+  enhanceDiamondBrilliance(diamondPave, 0.36);
+
+  // 10. Hero Solitaire VVS1 Brilliant-Cut Diamonds (colorless hearts-and-arrows contrast + prismatic fire!)
+  const diamondSolitaire = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#ffffff'),
+    metalness: 0.32,
+    roughness: 0.005,
+    ior: 2.417,
+    reflectivity: 1.0,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.004,
+    iridescence: 0.58,
+    iridescenceIOR: 2.25,
+    iridescenceThicknessMinimum: 190,
+    iridescenceThicknessMaximum: 540,
+    specularIntensity: 2.1,
+    specularColor: new THREE.Color('#ffffff'),
+    emissive: new THREE.Color('#161920'),
+    emissiveIntensity: 0.07,
     envMapIntensity: 2.8,
     flatShading: true,
   });
-
-  // 10. Hero Solitaire VVS1 Brilliant-Cut Diamonds (crisp hearts-and-arrows facet brilliance + rainbow fire!)
-  const diamondSolitaire = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#f4faff'),
-    metalness: 0.24,
-    roughness: 0.008,
-    ior: 2.417,
-    transmission: 0.35,
-    thickness: 0.65,
-    dispersion: 0.68,
-    attenuationColor: new THREE.Color('#eef7ff'),
-    attenuationDistance: 1.6,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.005,
-    iridescence: 1.0,
-    iridescenceIOR: 2.3,
-    iridescenceThicknessMinimum: 180,
-    iridescenceThicknessMaximum: 620,
-    specularIntensity: 2.0,
-    specularColor: new THREE.Color('#ffffff'),
-    emissive: new THREE.Color('#0c1420'),
-    emissiveIntensity: 0.10,
-    envMapIntensity: 3.1,
-    flatShading: true,
-  });
+  enhanceDiamondBrilliance(diamondSolitaire, 0.62);
 
   // 11. Horological Ruby Pivot Jewels
   const rubyPivot = new THREE.MeshPhysicalMaterial({
@@ -389,12 +436,21 @@ export function createJewelryMaterials() {
     envMapIntensity: 1.8,
   });
 
-  // 12. Mirror-Polished White-Gold / Rhodium Seat behind solitaire diamonds
+  // 12. Mirror-Polished White-Gold / Rhodium Seat
   const rhodiumSeat = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#d0dae6'),
     metalness: 1.0,
     roughness: 0.06,
     envMapIntensity: 2.0,
+  });
+
+  // 13. Delicate Dark-Emerald Botanical Internal Cell Vein Material
+  const emeraldVeinDark = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#1a6b3d'),
+    metalness: 0.45,
+    roughness: 0.28,
+    clearcoat: 0.8,
+    envMapIntensity: 1.2,
   });
 
   return {
@@ -403,6 +459,7 @@ export function createJewelryMaterials() {
     goldHorology,
     goldDarkRecess,
     emeraldDeep,
+    emeraldWingDeep,
     emeraldPale,
     emeraldFrosted,
     emeraldFaceted,
@@ -410,5 +467,6 @@ export function createJewelryMaterials() {
     diamondSolitaire,
     rubyPivot,
     rhodiumSeat,
+    emeraldVeinDark,
   };
 }

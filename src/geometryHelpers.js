@@ -31,6 +31,7 @@ export function mergeStaticMeshesByMaterial(rootGroup) {
 
   for (const [mat, meshes] of buckets.entries()) {
     if (meshes.length < 2) continue;
+    const needsColor = Boolean(mat && mat.vertexColors) || meshes.some((m) => m.geometry && m.geometry.attributes.color);
     const geos = [];
     for (const m of meshes) {
       if (!m.geometry || !m.geometry.attributes.position) continue;
@@ -39,13 +40,17 @@ export function mergeStaticMeshesByMaterial(rootGroup) {
       g.applyMatrix4(relMat);
       if (!g.attributes.normal) g.computeVertexNormals();
 
-      // Normalize attribute set to strictly { position, normal, uv } so mergeGeometries never fails
       const posCount = g.attributes.position.count;
       if (!g.attributes.uv) {
         g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(posCount * 2), 2));
       }
+      if (needsColor && !g.attributes.color) {
+        const white = new Float32Array(posCount * 3);
+        white.fill(1.0);
+        g.setAttribute('color', new THREE.BufferAttribute(white, 3));
+      }
       for (const attrName of Object.keys(g.attributes)) {
-        if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+        if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv' && !(needsColor && attrName === 'color')) {
           g.deleteAttribute(attrName);
         }
       }
@@ -390,22 +395,50 @@ export function createSpiralPoints2D(cx, cy, startAngle, endAngle, rStart, rEnd,
  * Builds a lush, symmetrically domed & beveled 3D translucent crystal panel from a 2D closed polygon,
  * warped smoothly onto the wing's 3D camber surface, plus an optional tight-fitting 18K gold bezel frame!
  */
-export function createBeveledCrystalPanel(
+function distPointToSeg2D(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq < 1e-10) return Math.hypot(px - ax, py - ay);
+  let t = ((px - ax) * dx + (py - ay) * dy) / lenSq;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+function signedArea2D(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p0 = pts[i];
+    const p1 = pts[(i + 1) % pts.length];
+    a += p0[0] * p1[1] - p1[0] * p0[1];
+  }
+  return a * 0.5;
+}
+
+/**
+ * Builds a TRUE 3D SCULPTED DOMED CABOCHON CRYSTAL GEM from ANY arbitrary 2D closed contour
+ * (including concave crescents, gothic arches, and elongated botanical petals!).
+ *
+ * Uses watertight edge-midpoint subdivision + interior Laplacian smoothing + exact signed-distance
+ * elliptical cabochon height mapping z = ±H * sin(t * pi/2)^0.60, producing silky continuously-curved
+ * 3D normals on BOTH front & back faces so every crystal has rich deep emerald rims, luminous volume,
+ * and razor-sharp liquid specular highlight curves — NEVER a flat paper cutout!
+ */
+export function createSculptedCabochonCrystal(
   points2D,
   crystalMat,
   bezelMat,
   camberFn,
   {
-    depth = 0.018,
-    bevelThickness = 0.026,
-    bevelSize = 0.016,
-    bevelSegments = 4,
-    curveSamples = 28,
-    bezelRadius = 0.029,
+    domeHeight = 0.056,
+    curveSamples = 40,
+    maxEdge = 0.13,
+    bezelRadius = 0.026,
     addBezel = true,
-    insetFactor = 0.045,
-    domeLift = 0.0,
     zOffset = 0,
+    colorFn = null,
+    botanicalGrooves = null,
+    edgeRimDarken = 0.0,
   } = {}
 ) {
   const group = new THREE.Group();
@@ -415,76 +448,267 @@ export function createBeveledCrystalPanel(
     points2D.map(([x, y]) => new THREE.Vector3(x, y, 0)),
     true,
     'centripetal',
-    0.4
+    0.42
   );
-  const sampled = curve2.getPoints(curveSamples);
+  const rawSampled = curve2.getPoints(curveSamples);
+  rawSampled.pop(); // remove duplicate end vertex
 
-  // Centroid for clean bezel inset
-  let cx = 0;
-  let cy = 0;
-  for (let i = 0; i < sampled.length; i++) {
-    cx += sampled[i].x;
-    cy += sampled[i].y;
-  }
-  cx /= sampled.length;
-  cy /= sampled.length;
+  let bnd = rawSampled.map((p) => [p.x, p.y]);
+  if (signedArea2D(bnd) < 0) bnd.reverse();
 
-  let maxR = 0.001;
-  for (let i = 0; i < sampled.length; i++) {
-    const d = Math.hypot(sampled[i].x - cx, sampled[i].y - cy);
-    if (d > maxR) maxR = d;
-  }
-
-  // Build 2D Shape cleanly inset inside the 18K gold bezel frame
-  const shape = new THREE.Shape();
-  for (let i = 0; i < sampled.length; i++) {
-    const px = cx + (sampled[i].x - cx) * (1 - insetFactor);
-    const py = cy + (sampled[i].y - cy) * (1 - insetFactor);
-    if (i === 0) shape.moveTo(px, py);
-    else shape.lineTo(px, py);
-  }
-  shape.closePath();
-
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: true,
-    bevelThickness,
-    bevelSize,
-    bevelSegments,
-    curveSegments: 8,
-  });
-
-  // Center symmetrically around Z=0 and warp cleanly onto the wing's 3D camber surface
-  geo.translate(0, 0, -depth * 0.5);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    let z = pos.getZ(i);
-
-    if (domeLift > 0) {
-      const rNorm = Math.min(1.0, Math.hypot(x - cx, y - cy) / maxR);
-      const dome = (1.0 - rNorm * rNorm) * domeLift;
-      if (z > 0.001) z += dome;
-      else if (z < -0.001) z -= dome;
+  // Deduplicate ultra-close consecutive boundary points
+  const cleanBnd = [];
+  for (let i = 0; i < bnd.length; i++) {
+    const p = bnd[i];
+    const prev = cleanBnd[cleanBnd.length - 1];
+    if (!prev || Math.hypot(p[0] - prev[0], p[1] - prev[1]) > 0.004) {
+      cleanBnd.push(p);
     }
-
-    z += camberFn(x, y) + zOffset;
-    pos.setZ(i, z);
   }
-  pos.needsUpdate = true;
+  if (cleanBnd.length > 2 && Math.hypot(cleanBnd[0][0] - cleanBnd[cleanBnd.length - 1][0], cleanBnd[0][1] - cleanBnd[cleanBnd.length - 1][1]) < 0.004) {
+    cleanBnd.pop();
+  }
+  bnd = cleanBnd;
+
+  const contourVec2 = bnd.map(([x, y]) => new THREE.Vector2(x, y));
+  let tris = THREE.ShapeUtils.triangulateShape(contourVec2, []);
+  const verts = bnd.map(([x, y]) => [x, y]);
+  const isBoundary = new Array(verts.length).fill(true);
+
+  // Track boundary edge pairs so splitting a long boundary edge keeps the midpoint on boundary
+  const bndEdgeSet = new Set();
+  for (let i = 0; i < bnd.length; i++) {
+    const j = (i + 1) % bnd.length;
+    bndEdgeSet.add(Math.min(i, j) + '_' + Math.max(i, j));
+  }
+
+  // Adaptive longest-edge midpoint subdivision (watertight, zero cracks, zero skinny flat slivers!)
+  for (let pass = 0; pass < 3; pass++) {
+    const splitMap = new Map();
+    const nextTris = [];
+    let anySplit = false;
+
+    const getMid = (a, b) => {
+      const key = Math.min(a, b) + '_' + Math.max(a, b);
+      if (splitMap.has(key)) return splitMap.get(key);
+      const va = verts[a];
+      const vb = verts[b];
+      const idx = verts.length;
+      verts.push([(va[0] + vb[0]) * 0.5, (va[1] + vb[1]) * 0.5]);
+      const onBnd = bndEdgeSet.has(key);
+      isBoundary.push(onBnd);
+      if (onBnd) {
+        bndEdgeSet.add(Math.min(a, idx) + '_' + Math.max(a, idx));
+        bndEdgeSet.add(Math.min(b, idx) + '_' + Math.max(b, idx));
+      }
+      splitMap.set(key, idx);
+      return idx;
+    };
+
+    for (let t = 0; t < tris.length; t++) {
+      const [a, b, c] = tris[t];
+      const dab = Math.hypot(verts[a][0] - verts[b][0], verts[a][1] - verts[b][1]);
+      const dbc = Math.hypot(verts[b][0] - verts[c][0], verts[b][1] - verts[c][1]);
+      const dca = Math.hypot(verts[c][0] - verts[a][0], verts[c][1] - verts[a][1]);
+      const maxD = Math.max(dab, dbc, dca);
+
+      if (maxD > maxEdge && verts.length < 320) {
+        anySplit = true;
+        // Split all edges exceeding 0.72 * maxEdge for equilateral smooth triangles
+        const sab = dab > maxEdge * 0.78;
+        const sbc = dbc > maxEdge * 0.78;
+        const sca = dca > maxEdge * 0.78;
+        if (sab && sbc && sca) {
+          const mab = getMid(a, b);
+          const mbc = getMid(b, c);
+          const mca = getMid(c, a);
+          nextTris.push([a, mab, mca], [mab, b, mbc], [mca, mbc, c], [mab, mbc, mca]);
+        } else if (dab >= dbc && dab >= dca) {
+          const mab = getMid(a, b);
+          nextTris.push([a, mab, c], [mab, b, c]);
+        } else if (dbc >= dab && dbc >= dca) {
+          const mbc = getMid(b, c);
+          nextTris.push([a, b, mbc], [a, mbc, c]);
+        } else {
+          const mca = getMid(c, a);
+          nextTris.push([a, b, mca], [mca, b, c]);
+        }
+      } else {
+        nextTris.push([a, b, c]);
+      }
+    }
+    tris = nextTris;
+    if (!anySplit) break;
+  }
+
+  // Gentle Laplacian interior vertex relaxation for ultra-smooth organic cabochon normals
+  for (let iter = 0; iter < 2; iter++) {
+    const sumX = new Float64Array(verts.length);
+    const sumY = new Float64Array(verts.length);
+    const deg = new Uint16Array(verts.length);
+    for (let t = 0; t < tris.length; t++) {
+      const [a, b, c] = tris[t];
+      sumX[a] += verts[b][0] + verts[c][0];
+      sumY[a] += verts[b][1] + verts[c][1];
+      deg[a] += 2;
+      sumX[b] += verts[a][0] + verts[c][0];
+      sumY[b] += verts[a][1] + verts[c][1];
+      deg[b] += 2;
+      sumX[c] += verts[a][0] + verts[b][0];
+      sumY[c] += verts[a][1] + verts[b][1];
+      deg[c] += 2;
+    }
+    for (let i = 0; i < verts.length; i++) {
+      if (!isBoundary[i] && deg[i] > 0) {
+        verts[i][0] = verts[i][0] * 0.45 + (sumX[i] / deg[i]) * 0.55;
+        verts[i][1] = verts[i][1] * 0.45 + (sumY[i] / deg[i]) * 0.55;
+      }
+    }
+  }
+
+  // Compute exact Euclidean distance from each vertex to the closed crystal boundary
+  const dists = new Float32Array(verts.length);
+  let dMax = 0.001;
+  for (let i = 0; i < verts.length; i++) {
+    if (isBoundary[i]) {
+      dists[i] = 0;
+      continue;
+    }
+    const vx = verts[i][0];
+    const vy = verts[i][1];
+    let minD = 999;
+    for (let k = 0; k < bnd.length; k++) {
+      const p0 = bnd[k];
+      const p1 = bnd[(k + 1) % bnd.length];
+      const d = distPointToSeg2D(vx, vy, p0[0], p0[1], p1[0], p1[1]);
+      if (d < minD) minD = d;
+    }
+    dists[i] = minD;
+    if (minD > dMax) dMax = minD;
+  }
+
+  // Compute 3D elliptical cabochon dome height + optional carved botanical polygonal cell grooves!
+  const heights = new Float32Array(verts.length);
+  const grooveStrengths = new Float32Array(verts.length);
+  const effectiveDome = Math.min(domeHeight, dMax * 0.72 + 0.014);
+  for (let i = 0; i < verts.length; i++) {
+    const t = Math.min(1, dists[i] / dMax);
+    // Smooth glossy cabochon cushion curve: steep rounded jewel rim rising to plump pillow crown!
+    let h = effectiveDome * Math.pow(Math.sin(t * Math.PI * 0.5), 0.58);
+
+    if (botanicalGrooves && botanicalGrooves.length > 0 && h > 0.002) {
+      const vx = verts[i][0];
+      const vy = verts[i][1];
+      let minVeinD = 999;
+      for (let g = 0; g < botanicalGrooves.length; g++) {
+        const line = botanicalGrooves[g];
+        for (let s = 0; s < line.length - 1; s++) {
+          const d = distPointToSeg2D(vx, vy, line[s][0], line[s][1], line[s + 1][0], line[s + 1][1]);
+          if (d < minVeinD) minVeinD = d;
+        }
+      }
+      // Carve crisp delicate stained-glass botanical facet valley along internal petal veins!
+      const groove = Math.exp(-Math.pow(minVeinD / 0.036, 2)) * Math.min(1, t * 2.2);
+      grooveStrengths[i] = groove;
+      h *= 1.0 - 0.34 * groove;
+    }
+    heights[i] = h;
+  }
+
+  // Assemble watertight double-sided 3D cabochon BufferGeometry (front +h dome, back -h dome)
+  const vCount = verts.length;
+  const totalVerts = vCount * 2;
+  const positions = new Float32Array(totalVerts * 3);
+  const uvs = new Float32Array(totalVerts * 2);
+  const useColors = Boolean(colorFn) || edgeRimDarken > 0;
+  const colors = useColors ? new Float32Array(totalVerts * 3) : null;
+  const tmpCol = new THREE.Color();
+  const grooveCol = new THREE.Color('#065c2d');
+
+  // Compute bounding box for clean planar UV projection
+  let minX = 999, maxX = -999, minY = 999, maxY = -999;
+  for (let i = 0; i < vCount; i++) {
+    if (verts[i][0] < minX) minX = verts[i][0];
+    if (verts[i][0] > maxX) maxX = verts[i][0];
+    if (verts[i][1] < minY) minY = verts[i][1];
+    if (verts[i][1] > maxY) maxY = verts[i][1];
+  }
+  const spanX = Math.max(0.01, maxX - minX);
+  const spanY = Math.max(0.01, maxY - minY);
+
+  for (let i = 0; i < vCount; i++) {
+    const x = verts[i][0];
+    const y = verts[i][1];
+    const zBase = camberFn(x, y) + zOffset;
+    const h = heights[i];
+    const u = (x - minX) / spanX;
+    const v = (y - minY) / spanY;
+
+    // Front dome vertex [0 .. vCount-1]
+    positions[i * 3] = x;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = zBase + h;
+    uvs[i * 2] = u;
+    uvs[i * 2 + 1] = v;
+
+    // Back dome vertex [vCount .. 2*vCount-1]
+    const bi = vCount + i;
+    positions[bi * 3] = x;
+    positions[bi * 3 + 1] = y;
+    positions[bi * 3 + 2] = zBase - h;
+    uvs[bi * 2] = u;
+    uvs[bi * 2 + 1] = v;
+
+    if (colors) {
+      if (colorFn) {
+        colorFn(x, y, dists[i] / dMax, tmpCol);
+      } else {
+        tmpCol.setRGB(1, 1, 1);
+      }
+      if (grooveStrengths[i] > 0.01) {
+        tmpCol.lerp(grooveCol, grooveStrengths[i] * 0.52);
+      }
+      if (edgeRimDarken > 0) {
+        const t = Math.min(1, dists[i] / dMax);
+        const rimK = edgeRimDarken * Math.pow(1.0 - t, 1.75);
+        // True Beer-Lambert Colombian emerald rim absorption (deepens red faster than emerald-blue-green!)
+        tmpCol.r *= Math.max(0.12, 1.0 - rimK * 0.92);
+        tmpCol.g *= Math.max(0.28, 1.0 - rimK * 0.50);
+        tmpCol.b *= Math.max(0.24, 1.0 - rimK * 0.58);
+      }
+      colors[i * 3] = tmpCol.r;
+      colors[i * 3 + 1] = tmpCol.g;
+      colors[i * 3 + 2] = tmpCol.b;
+      colors[bi * 3] = tmpCol.r;
+      colors[bi * 3 + 1] = tmpCol.g;
+      colors[bi * 3 + 2] = tmpCol.b;
+    }
+  }
+
+  const indices = [];
+  for (let t = 0; t < tris.length; t++) {
+    const [a, b, c] = tris[t];
+    // Front face CCW (+Z normal)
+    indices.push(a, b, c);
+    // Back face reversed winding (-Z normal)
+    indices.push(vCount + a, vCount + c, vCount + b);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setIndex(indices);
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  if (colors) geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
 
   const crystalMesh = new THREE.Mesh(geo, crystalMat);
   group.add(crystalMesh);
 
-  // Proud gleaming 18K gold bezel frame tightly hugging the crystal perimeter
+  // Gleaming 18K gold bezel frame tightly clasping the exact crystal perimeter!
   if (addBezel && bezelMat && bezelRadius > 0) {
-    const bezelPts = sampled.map((p) => [p.x, p.y]);
-    bezelPts.pop();
-    const bezelMesh = createWingFiligreeMesh(bezelPts, bezelRadius, bezelRadius, bezelMat, camberFn, {
+    const bezelMesh = createWingFiligreeMesh(bnd, bezelRadius, bezelRadius, bezelMat, camberFn, {
       closed: true,
-      segments: Math.max(26, curveSamples),
+      segments: Math.max(28, bnd.length),
       radialSegments: 7,
       zOffset,
     });
@@ -494,55 +718,54 @@ export function createBeveledCrystalPanel(
   return group;
 }
 
+// Keep alias for compatibility
+export const createBeveledCrystalPanel = createSculptedCabochonCrystal;
+
 /**
  * Adds a high-jewelry solitaire round brilliant-cut diamond mounted inside a sculpted 18K gold bezel + 6 tiny prongs.
- * Double-sided optical visibility (front & back!) so it dazzles in both Front View and Back View!
+ * Uses deep faceted double crowns without flat grey center occluders so every facet flashes with crisp diamond fire!
  */
 export function createSolitaireDiamondSetting(x, y, z, radius, mats, diamondGeo, sparkleOut = null) {
   const group = new THREE.Group();
   group.position.set(x, y, z);
 
   // Outer sculpted 18K gold bezel ring
-  const bezelGeo = new THREE.TorusGeometry(radius * 1.15, radius * 0.24, 14, 32);
+  const bezelGeo = new THREE.TorusGeometry(radius * 1.14, radius * 0.22, 12, 28);
   const bezel = new THREE.Mesh(bezelGeo, mats.goldPolished);
   group.add(bezel);
 
-  // Fine inner milgrain rim
-  const innerRimGeo = new THREE.TorusGeometry(radius * 0.94, radius * 0.08, 10, 28);
+  // Fine inner milgrain bezel rim
+  const innerRimGeo = new THREE.TorusGeometry(radius * 0.95, radius * 0.08, 8, 24);
   const innerRimFront = new THREE.Mesh(innerRimGeo, mats.goldFiligree);
-  innerRimFront.position.z = radius * 0.16;
+  innerRimFront.position.z = radius * 0.14;
   const innerRimBack = innerRimFront.clone();
-  innerRimBack.position.z = -radius * 0.16;
+  innerRimBack.position.z = -radius * 0.14;
   group.add(innerRimFront, innerRimBack);
 
-  // 6 tiny 18K gold claw prongs gripping the diamond girdle
-  const prongGeo = new THREE.SphereGeometry(radius * 0.13, 8, 8);
+  // 6 delicate 18K gold claw prongs gripping the diamond girdle
+  const prongGeo = new THREE.SphereGeometry(radius * 0.125, 8, 6);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
     const pf = new THREE.Mesh(prongGeo, mats.goldPolished);
-    pf.position.set(Math.cos(a) * radius * 0.96, Math.sin(a) * radius * 0.96, radius * 0.24);
+    pf.position.set(Math.cos(a) * radius * 0.96, Math.sin(a) * radius * 0.96, radius * 0.22);
     const pb = pf.clone();
-    pb.position.z = -radius * 0.24;
+    pb.position.z = -radius * 0.22;
     group.add(pf, pb);
   }
 
-  // Front-facing brilliant solitaire diamond
+  // Front-facing brilliant solitaire diamond (high-contrast faceted diamond shader!)
   const gemFront = new THREE.Mesh(diamondGeo, mats.diamondSolitaire);
   gemFront.scale.setScalar(radius * 0.98);
-  gemFront.position.z = radius * 0.06;
+  gemFront.position.z = radius * 0.08;
   group.add(gemFront);
 
-  // Back-facing mirrored crown so rear view looks equally magnificent!
+  // Back-facing brilliant solitaire diamond (equally blazing in Back View!)
   const gemBack = new THREE.Mesh(diamondGeo, mats.diamondSolitaire);
-  gemBack.scale.setScalar(radius * 0.94);
+  gemBack.scale.setScalar(radius * 0.98);
   gemBack.rotation.y = Math.PI;
-  gemBack.position.z = -radius * 0.06;
+  gemBack.rotation.z = 0.22;
+  gemBack.position.z = -radius * 0.08;
   group.add(gemBack);
-
-  // Reflective rhodium core disc between crowns for dazzling return brilliance
-  const coreDisc = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.72, radius * 0.72, radius * 0.06, 16), mats.rhodiumSeat);
-  coreDisc.rotation.x = Math.PI * 0.5;
-  group.add(coreDisc);
 
   if (sparkleOut) {
     sparkleOut.push({
@@ -554,8 +777,8 @@ export function createSolitaireDiamondSetting(x, y, z, radius, mats, diamondGeo,
     });
     sparkleOut.push({
       localPos: new THREE.Vector3(x, y, z - radius * 0.45),
-      size: radius * 4.4,
-      intensity: 1.2,
+      size: radius * 4.6,
+      intensity: 1.3,
       phase: (x * 4.7 + y * 2.3 + 1.8) % 6.28,
       tint: 'diamond',
     });
