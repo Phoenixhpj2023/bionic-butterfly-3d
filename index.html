@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L'Émeraude Mécanique — 仿生机械蝴蝶 · 高级珠宝3D臻赏</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2307140f'/%3E%3Cpolygon points='32,6 54,32 32,58 10,32' fill='%2319b864' stroke='%23e5c683' stroke-width='3'/%3E%3Cpolygon points='32,16 44,32 32,48 20,32' fill='%2397ebb9' opacity='0.65'/%3E%3C/svg%3E" />
+  <meta name="description" content="以幻想浪漫主义与巴黎高级珠宝工艺打造的仿生机械蝴蝶Three.js实时3D渲染展厅：18K香槟金镂空花丝、半透明祖母绿水晶、密镶钻石与精密机械机芯。" />
+  <script type="module" crossorigin src="./assets/index-B2Lglr6J.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-aZ4o7V_w.css">
+</head>
+<body class="mood-midnight">
+  <div id="canvas-stage" aria-label="仿生机械蝴蝶3D高级珠宝交互展示"></div>
+
+  <!-- Minimalist Parisian Haute Joaillerie Editorial Chrome -->
+  <header class="maison-header" id="maison-header">
+    <div class="maison-brand">
+      <span class="maison-subtitle">HAUTE JOAILLERIE AUTOMATE · PIÈCE UNIQUE</span>
+      <h1 class="maison-title">
+        <span class="title-fr" id="edition-title-fr">L’Émeraude Mécanique</span>
+        <span class="title-divider" aria-hidden="true"></span>
+        <span class="title-zh">仿生机械蝴蝶</span>
+      </h1>
+    </div>
+    <div class="maison-specs" aria-label="材质工艺规格">
+      <span class="spec-item" id="spec-metal">18K 黄金花丝</span>
+      <span class="spec-dot" aria-hidden="true">·</span>
+      <span class="spec-item" id="spec-gem">半透明祖母绿水晶</span>
+      <span class="spec-dot" aria-hidden="true">·</span>
+      <span class="spec-item">密镶明亮式钻石</span>
+      <span class="spec-dot" aria-hidden="true">·</span>
+      <span class="spec-item">镂空陀飞轮机芯</span>
+    </div>
+  </header>
+
+  <!-- Right-side subtle atelier edition & mood switcher -->
+  <aside class="atelier-rail" aria-label="典藏配色、影棚灯光与动态控制">
+    <div class="rail-group">
+      <span class="rail-label">典藏配色</span>
+      <div class="rail-buttons" role="radiogroup" aria-label="珠宝材质版本">
+        <button id="edition-emerald" class="edition-btn is-active" data-edition="emerald" title="18K黄金 · 祖母绿水晶版">
+          <span class="edition-swatch swatch-emerald" aria-hidden="true"></span>
+          <span>祖母绿 · 黄金</span>
+        </button>
+        <button id="edition-amber" class="edition-btn" data-edition="amber" title="18K玫瑰金 · 金橙色宝石版">
+          <span class="edition-swatch swatch-amber" aria-hidden="true"></span>
+          <span>金橙晶 · 玫瑰金</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="rail-divider" aria-hidden="true"></div>
+
+    <div class="rail-group">
+      <span class="rail-label">光影氛围</span>
+      <div class="rail-buttons" role="radiogroup" aria-label="影棚灯光模式">
+        <button id="mood-midnight" class="rail-btn is-active" data-mood="midnight" title="午夜丝绒大片光影">午夜丝绒</button>
+        <button id="mood-vendome" class="rail-btn" data-mood="vendome" title="芳登广场香槟金沙龙">香槟沙龙</button>
+        <button id="mood-backlit" class="rail-btn" data-mood="backlit" title="透晶宝石逆光">透晶逆光</button>
+      </div>
+    </div>
+
+    <div class="rail-divider" aria-hidden="true"></div>
+
+    <div class="rail-group">
+      <span class="rail-label">臻赏控制</span>
+      <div class="rail-toggles">
+        <button id="toggle-flutter" class="toggle-btn is-active" aria-pressed="true">
+          <span class="toggle-indicator"></span>
+          <span>振翅律动</span>
+        </button>
+        <button id="toggle-orbit" class="toggle-btn is-active" aria-pressed="true">
+          <span class="toggle-indicator"></span>
+          <span>大片巡游</span>
+        </button>
+        <button id="toggle-sparkle" class="toggle-btn is-active" aria-pressed="true">
+          <span class="toggle-indicator"></span>
+          <span>星芒闪耀</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Camera Viewpoints Bar -->
+  <nav class="camera-dock" aria-label="镜头机位切换">
+    <button id="cam-hero" class="cam-btn is-active" data-view="hero">大片主视角</button>
+    <button id="cam-front" class="cam-btn" data-view="front">正视图</button>
+    <button id="cam-back" class="cam-btn" data-view="back">后视图 · 机芯</button>
+    <button id="cam-side" class="cam-btn" data-view="side">侧视图</button>
+    <button id="cam-horology" class="cam-btn" data-view="horology">机芯微距</button>
+    <button id="cam-crystal" class="cam-btn" data-view="crystal">绿晶微距</button>
+  </nav>
+
+  <!-- Subtle bottom-left interaction hint & HUD collapse toggle -->
+  <div class="studio-footer">
+    <p class="interaction-hint">拖拽 360° 鉴赏 · 滚轮微距缩放 · 双击聚焦</p>
+    <button id="toggle-hud" class="hud-ghost-btn" title="隐藏或显示界面，纯净观赏大片">纯净赏鉴</button>
+  </div>
+
+  <!-- Refined Loading Veil -->
+  <div id="loading-veil" class="loading-veil">
+    <div class="veil-inner">
+      <div class="veil-emblem"></div>
+      <p class="veil-caption">L’ÉMERAUDE MÉCANIQUE</p>
+      <p class="veil-sub">正在雕琢 18K 黄金花丝与祖母绿晶体…</p>
+    </div>
+  </div>
+
+</body>
+</html>
