@@ -116,17 +116,20 @@ export function createJewelryStudioEnv(renderer, mood = 'midnight', edition = 'e
 
   const envScene = new THREE.Scene();
 
+  const isSky = mood === 'sky';
   const isVendome = mood === 'vendome';
   const isBacklit = mood === 'backlit';
   const isAmber = edition === 'amber';
 
   // Deep high-contrast studio enclosure (negative fill gives gold & diamonds sculpted dark-vs-light contrast!)
   const shellGeo = new THREE.SphereGeometry(32, 28, 20);
-  const shellColor = isVendome
-    ? isAmber ? '#18100c' : '#14100b'
-    : isBacklit
-      ? isAmber ? '#140803' : '#020d08'
-      : isAmber ? '#110905' : '#040c09';
+  const shellColor = isSky
+    ? isAmber ? '#2a1c28' : '#13263d'
+    : isVendome
+      ? isAmber ? '#18100c' : '#14100b'
+      : isBacklit
+        ? isAmber ? '#140803' : '#020d08'
+        : isAmber ? '#110905' : '#040c09';
   const shellMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color(shellColor),
     side: THREE.BackSide,
@@ -155,14 +158,21 @@ export function createJewelryStudioEnv(renderer, mood = 'midnight', edition = 'e
     envScene.add(mesh);
   };
 
-  // Primary overhead softbox (brighter studio illumination for luminous gold, rose gold & crystals!)
-  addPanel(isAmber ? '#fff5f4' : '#fff6e4', isVendome ? 7.2 : 9.6, [0, 18, 6], [0, 0, 0], 15, 7.0);
+  // Primary overhead softbox / open sky zenith light
+  addPanel(
+    isSky ? (isAmber ? '#ffe9df' : '#edf6ff') : (isAmber ? '#fff5f4' : '#fff6e4'),
+    isSky ? 8.6 : isVendome ? 7.2 : 9.6,
+    [0, 18, 6],
+    [0, 0, 0],
+    15,
+    7.0
+  );
 
   // Crisp left-front key strip light
-  addPanel(isAmber ? '#fff8f8' : '#fffcf5', isVendome ? 7.8 : 10.6, [-14, 12, 13], [0, 0, 0], 4.6, 17);
+  addPanel(isAmber ? '#fff8f8' : '#fffcf5', isSky ? 9.4 : isVendome ? 7.8 : 10.6, [-14, 12, 13], [0, 0, 0], 4.6, 17);
 
   // Right-front champagne / delicate blush-rose fill strip
-  addPanel(isAmber ? '#ffe4e0' : '#ffe6b8', isVendome ? 6.2 : 8.0, [15, 9, 12], [0, 0, 0], 4.4, 15);
+  addPanel(isAmber ? '#ffe4e0' : '#ffe6b8', isSky ? 7.6 : isVendome ? 6.2 : 8.0, [15, 9, 12], [0, 0, 0], 4.4, 15);
 
   // Sculpted dark negative-fill velvet flags on BOTH front (+Z) and back (-Z):
   // Essential Cartier/VCA lightbox technique — gives 18K gold / rose-gold liquid sculptural contrast and
@@ -172,19 +182,31 @@ export function createJewelryStudioEnv(renderer, mood = 'midnight', edition = 'e
   addPanel('#0a0706', 1.0, [-6, -1, -16], [0, 0, 0], 5.2, 15);
   addPanel('#0a0706', 1.0, [6.5, 1.5, -16], [0, 0, 0], 5.2, 15);
 
-  // Rear crisp flanking rim softboxes (brighter sculpted illumination for dorsal watchmaker gears!)
-  addPanel(isAmber ? '#fff4f2' : '#f0fff8', isBacklit ? 14.5 : 8.4, [-15, 8, -14], [0, 0, 0], 4.8, 16);
-  addPanel(isAmber ? '#ffe8e2' : '#fff2d4', isBacklit ? 12.0 : 7.8, [15, 4, -14], [0, 0, 0], 4.8, 16);
+  // Rear crisp flanking rim softboxes (radiant sunlit backlighting in sky flight!)
+  addPanel(isAmber ? '#fff1e4' : '#fff7e6', isSky ? 13.0 : isBacklit ? 14.5 : 8.4, [-15, 8, -14], [0, 0, 0], 5.4, 16);
+  addPanel(isAmber ? '#ffe6dc' : '#f2f9ff', isSky ? 9.5 : isBacklit ? 12.0 : 7.8, [15, 4, -14], [0, 0, 0], 4.8, 16);
 
   // Balanced rear soft studio panel (keeps dorsal horology bright & crisp without flat glare!)
-  addPanel(isAmber ? '#fff6f4' : '#f5fffa', isBacklit ? 7.5 : 2.1, [0, -1, -21], [0, 0, 0], 17, 15);
+  addPanel(isAmber ? '#fff6f4' : '#f5fffa', isSky ? 4.2 : isBacklit ? 7.5 : 2.1, [0, -1, -21], [0, 0, 0], 17, 15);
 
   // Lateral (+X / -X) champagne studio softboxes so lateral thorax watchmaker gears gleam brightly in Side View!
   addPanel(isAmber ? '#fff1ee' : '#fff3d6', isVendome ? 5.8 : 7.2, [20, 2.5, 2.0], [0, 0, 0], 12, 13);
   addPanel(isAmber ? '#fff1ee' : '#fff3d6', isVendome ? 5.8 : 7.2, [-20, 2.5, 2.0], [0, 0, 0], 12, 13);
 
-  // Warm antique-gold / blush rose-gold floor bounce panel
-  addPanel(isAmber ? '#e0a5a0' : '#d4a654', isVendome ? 3.2 : 2.8, [0, -17, 5], [0, 0, 0], 18, 14);
+  // Warm antique-gold / sunlit cloud-sea bounce panel underneath
+  addPanel(
+    isSky ? (isAmber ? '#f2baa8' : '#d8eaf8') : (isAmber ? '#e0a5a0' : '#d4a654'),
+    isSky ? 4.2 : isVendome ? 3.2 : 2.8,
+    [0, -17, 5],
+    [0, 0, 0],
+    18,
+    14
+  );
+
+  // Radiant sun disc kicker aligned with the sky sun direction when flying through clouds!
+  if (isSky) {
+    addKickerDisc(isAmber ? '#ffdca8' : '#fff6dc', 26, [-9.5, 8.5, -21.5], 3.2);
+  }
 
   // High-HDR pinpoint diamond fire kickers (razor-sharp reflections on flat diamond facets!)
   const kickers = [

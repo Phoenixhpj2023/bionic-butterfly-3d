@@ -10,6 +10,7 @@ import { applyEditionVertexColors, createBrilliantDiamondGeometry } from './geom
 import { buildButterflyBody } from './butterflyBody.js';
 import { buildButterflyWings } from './butterflyWings.js';
 import { createDiamondSparkleSystem, createLuxuryBokehDust } from './sparkleSystem.js';
+import { createSkyEnvironment } from './skyEnvironment.js';
 
 const stage = document.getElementById('canvas-stage');
 
@@ -50,17 +51,17 @@ stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 
-const camera = new THREE.PerspectiveCamera(32, initSize.w / initSize.h, 0.1, 160);
-camera.position.set(5.2, 1.45, 16.4);
+const camera = new THREE.PerspectiveCamera(34, initSize.w / initSize.h, 0.1, 260);
+camera.position.set(8.8, 2.5, 16.8);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.055;
 controls.minDistance = 2.0;
-controls.maxDistance = 30.0;
-controls.target.set(0, -0.78, -0.2);
+controls.maxDistance = 36.0;
+controls.target.set(0, 0.55, -0.2);
 controls.autoRotate = true;
-controls.autoRotateSpeed = 0.52;
+controls.autoRotateSpeed = 0.36;
 controls.update();
 
 // =========================================================================
@@ -74,9 +75,9 @@ function getStudioEnv(mood, edition = 'emerald') {
   }
   return studioEnvs[key];
 }
-const VALID_MOODS = new Set(['midnight', 'vendome', 'backlit']);
+const VALID_MOODS = new Set(['sky', 'midnight', 'vendome', 'backlit']);
 const VALID_EDITIONS = new Set(['emerald', 'amber']);
-scene.environment = getStudioEnv('midnight', 'emerald');
+scene.environment = getStudioEnv('sky', 'emerald');
 
 // Real 3D Velvet-Gradient Studio Enclosure Dome (Opaque BackSide!)
 // CRITICAL: Three.js MeshPhysicalMaterial transmission samples the WebGL opaque scene behind the crystals!
@@ -117,7 +118,14 @@ const studioBackdropMat = new THREE.ShaderMaterial({
   `,
 });
 const studioBackdrop = new THREE.Mesh(new THREE.SphereGeometry(62, 32, 24), studioBackdropMat);
+studioBackdrop.visible = false;
 scene.add(studioBackdrop);
+
+// Dreamy Parisian Haute Joaillerie 3D Sky Dome, Sunlit Cumulus Cloud Sea, Sunbeams & Wingtip Stardust Wake!
+const skyEnv = createSkyEnvironment(renderer);
+skyEnv.setEdition('emerald');
+skyEnv.setVisible(true);
+scene.add(skyEnv.group);
 
 // Ambient subtle luxury fill
 const ambientLight = new THREE.AmbientLight('#dfeee6', 0.36);
@@ -187,6 +195,7 @@ const haloPlaneMat = new THREE.ShaderMaterial({
 });
 const backdropHalo = new THREE.Mesh(haloPlaneGeo, haloPlaneMat);
 backdropHalo.position.set(0, -0.75, -5.8);
+backdropHalo.visible = false;
 scene.add(backdropHalo);
 
 // =========================================================================
@@ -196,14 +205,28 @@ const mats = createJewelryMaterials();
 const diamondPaveGeo = createBrilliantDiamondGeometry(1.0, 8);
 const diamondSolitaireGeo = createBrilliantDiamondGeometry(1.0, 14);
 
+// flightRig drives world-space soaring trajectory, heading yaw & banking roll;
+// butterflyRoot drives aerodynamic pitch & local body/wing motion cleanly with zero gimbal conflicts!
+const flightRig = new THREE.Group();
+scene.add(flightRig);
+
 const butterflyRoot = new THREE.Group();
-scene.add(butterflyRoot);
+flightRig.add(butterflyRoot);
 
 const body = buildButterflyBody(mats, diamondPaveGeo);
 butterflyRoot.add(body.bodyGroup);
 
 const wings = buildButterflyWings(mats, diamondPaveGeo, diamondSolitaireGeo);
 butterflyRoot.add(wings.forewingR, wings.forewingL, wings.hindwingR, wings.hindwingL);
+
+// Live local wingtip anchor points (forewing solitaire tips + swallowtail pear emerald tips) for stardust wake!
+const wingTipAnchors = [
+  { mesh: wings.forewingR, local: new THREE.Vector3(3.65, 2.58, -0.10) },
+  { mesh: wings.forewingL, local: new THREE.Vector3(-3.65, 2.58, -0.10) },
+  { mesh: wings.hindwingR, local: new THREE.Vector3(3.10, -4.18, -0.18) },
+  { mesh: wings.hindwingL, local: new THREE.Vector3(-3.10, -4.18, -0.18) },
+];
+const wingTipsWorld = wingTipAnchors.map(() => new THREE.Vector3());
 
 // Optical Anamorphic Starburst Sparkle Glints ("Bulingbuling"!)
 const allSparkleBindings = [
@@ -245,8 +268,8 @@ composer.addPass(new OutputPass());
 // =========================================================================
 const state = {
   edition: 'emerald',
-  mood: 'midnight',
-  view: 'hero',
+  mood: 'sky',
+  view: 'flight',
   flutterEnabled: true,
   orbitEnabled: true,
   sparkleEnabled: true,
@@ -254,6 +277,12 @@ const state = {
 };
 
 const CAMERA_VIEWS = {
+  flight: {
+    pos: new THREE.Vector3(8.8, 2.5, 16.8),
+    target: new THREE.Vector3(0, 0.55, -0.2),
+    orbit: true,
+    wingPose: null,
+  },
   hero: {
     pos: new THREE.Vector3(5.2, 1.45, 16.4),
     target: new THREE.Vector3(0, -0.78, -0.2),
@@ -292,6 +321,79 @@ const CAMERA_VIEWS = {
   },
 };
 
+function isAerodynamicFlightActive() {
+  return state.mood === 'sky' && (state.view === 'flight' || state.view === 'hero');
+}
+
+function smoothstep01(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Computes realistic biomechanical butterfly wing-flapping kinematics:
+ * - In Sky Flight: natural swallowtail flap-and-glide cadence (energetic asymmetric power downstroke
+ *   down to -0.26 rad, silky sweeping dorsal upstroke up to +1.14 rad, hindwing elastic lag,
+ *   aerodynamic wing feathering twist, coupled vertical lift surge & tourbillon gear acceleration,
+ *   interwoven with buoyant sunlit soaring glides!).
+ * - In Studio Showcase: lush full-amplitude poetic butterfly wingbeats (~60° graceful arc).
+ */
+function computeWingFlapKinematics(t, isSkyFlight) {
+  if (isSkyFlight) {
+    const cycleDur = 4.8;
+    const c = (((t % cycleDur) + cycleDur) % cycleDur) / cycleDur;
+    const glideWindow = smoothstep01(0.62, 0.72, c) * (1.0 - smoothstep01(0.90, 0.99, c));
+    const flapAmp = 1.0 - glideWindow * 0.90;
+
+    const phase = t * 13.8; // ~2.2 Hz regal swallowtail wingbeat frequency
+    const rawWave = Math.sin(phase) + 0.24 * Math.sin(phase * 2.0 - 0.55);
+    const normWave = (rawWave + 1.15) / 2.30;
+
+    const lagPhase = phase - 0.30; // organic hindwing phase lag
+    const rawLag = Math.sin(lagPhase) + 0.22 * Math.sin(lagPhase * 2.0 - 0.55);
+    const normLag = (rawLag + 1.15) / 2.30;
+
+    const glideFore = 0.05 + Math.sin(t * 1.4) * 0.04;
+    const glideHind = 0.03 + Math.sin(t * 1.4 - 0.2) * 0.035;
+
+    const activeFore = -0.26 + normWave * 1.40; // [-0.26 .. +1.14 rad] (~80° wing arc!)
+    const activeHind = -0.22 + normLag * 1.28;
+
+    const foreSweep = glideFore + (activeFore - glideFore) * flapAmp;
+    const hindSweep = glideHind + (activeHind - glideHind) * flapAmp;
+
+    const strokeVel = Math.cos(phase); // <0 = power downstroke, >0 = recovery upstroke
+    const featherX = -strokeVel * 0.085 * flapAmp;
+    const liftImpulse = (0.5 - normWave) * 0.38 * flapAmp;
+    const gearBoost = 1.0 + Math.max(0, -strokeVel) * 1.75 * flapAmp;
+
+    return { foreSweep, hindSweep, featherX, liftImpulse, gearBoost, glideWindow };
+  }
+
+  const phase = t * 10.2; // ~1.62 Hz poetic jewelry-showcase butterfly wingbeat
+  const rawWave = Math.sin(phase) + 0.20 * Math.sin(phase * 2.0 - 0.5);
+  const normWave = (rawWave + 1.12) / 2.24;
+  const lagPhase = phase - 0.28;
+  const rawLag = Math.sin(lagPhase) + 0.18 * Math.sin(lagPhase * 2.0 - 0.5);
+  const normLag = (rawLag + 1.12) / 2.24;
+
+  const foreSweep = -0.14 + normWave * 1.04; // [-0.14 .. +0.90 rad] (~60° graceful flap!)
+  const hindSweep = -0.10 + normLag * 0.94;
+  const strokeVel = Math.cos(phase);
+  const featherX = -strokeVel * 0.055;
+  const liftImpulse = (0.5 - normWave) * 0.22;
+  const gearBoost = 1.0 + Math.max(0, -strokeVel) * 0.95;
+
+  return { foreSweep, hindSweep, featherX, liftImpulse, gearBoost, glideWindow: 0 };
+}
+
+function updateWingTipsWorld() {
+  flightRig.updateMatrixWorld(true);
+  for (let i = 0; i < wingTipAnchors.length; i++) {
+    wingTipsWorld[i].copy(wingTipAnchors[i].local).applyMatrix4(wingTipAnchors[i].mesh.matrixWorld);
+  }
+}
+
 // Smooth camera transition tween
 let camTween = null;
 
@@ -301,8 +403,17 @@ function setCameraView(viewKey, instant = false) {
   state.view = viewKey;
   state.wingPoseOverride = preset.wingPose;
 
+  // Clicking "天际跟拍" automatically launches full Sky Flight mode + flapping!
+  if (viewKey === 'flight') {
+    state.flutterEnabled = true;
+    if (state.mood !== 'sky') {
+      setMood('sky', true);
+    }
+  }
+
   state.orbitEnabled = preset.orbit;
   controls.autoRotate = state.orbitEnabled;
+  controls.autoRotateSpeed = viewKey === 'flight' ? 0.36 : 0.52;
   syncToggleUI();
 
   document.querySelectorAll('.cam-btn').forEach((btn) => {
@@ -315,6 +426,17 @@ function setCameraView(viewKey, instant = false) {
     if (preset.wingPose !== null) {
       currentForeSweep = preset.wingPose;
       currentHindSweep = preset.wingPose * 0.94;
+      currentFeatherX = 0;
+    }
+    if (!isAerodynamicFlightActive()) {
+      flightRig.position.set(0, 0, 0);
+      flightRig.rotation.set(0, 0, 0);
+      butterflyRoot.position.set(0, 0, 0);
+      butterflyRoot.rotation.set(0, 0, 0);
+    } else {
+      snapFlightPoseToTime(elapsedTime);
+      updateWingTipsWorld();
+      skyEnv.seedInitialWake(wingTipsWorld);
     }
     controls.update();
     camTween = null;
@@ -331,24 +453,51 @@ function setCameraView(viewKey, instant = false) {
   };
 }
 
-function setMood(moodKey) {
+function setMood(moodKey, skipViewSync = false) {
   if (!VALID_MOODS.has(moodKey)) return;
   state.mood = moodKey;
   const isAmber = state.edition === 'amber';
+  const isSky = moodKey === 'sky';
   scene.environment = getStudioEnv(moodKey, state.edition);
 
-  document.body.classList.remove('mood-midnight', 'mood-vendome', 'mood-backlit');
+  document.body.classList.remove('mood-sky', 'mood-midnight', 'mood-vendome', 'mood-backlit');
   document.body.classList.add(`mood-${moodKey}`);
 
   document.querySelectorAll('.rail-btn').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.mood === moodKey);
   });
 
-  if (moodKey === 'midnight') {
+  // Toggle between 3D Sky World & Velvet/Vendôme Studio Enclosure
+  skyEnv.setVisible(isSky);
+  studioBackdrop.visible = !isSky;
+  backdropHalo.visible = !isSky;
+
+  if (isSky) {
+    renderer.toneMappingExposure = isAmber ? 1.09 : 1.07;
+    ambientLight.intensity = isAmber ? 0.50 : 0.46;
+    ambientLight.color.set(isAmber ? '#ffe6dc' : '#dceeff');
+    keyLight.intensity = 2.45;
+    keyLight.color.set(isAmber ? '#fff0d8' : '#fff8e8');
+    rimLight.intensity = 2.25;
+    rimLight.color.set(isAmber ? '#ffd4a8' : '#fff2d0');
+    backKeyLight.intensity = 1.65;
+    emeraldBacklight.intensity = 6.2;
+    emeraldBacklight.color.set(isAmber ? '#ffd8a8' : '#fff6dc');
+    bloomPass.strength = 0.16;
+    bloomPass.threshold = hasHalfFloatRT ? 3.25 : 0.94;
+    mats.emeraldDeep.emissiveIntensity = isAmber ? 0.24 : 0.22;
+    mats.emeraldWingDeep.emissiveIntensity = isAmber ? 0.24 : 0.22;
+    mats.emeraldPale.emissiveIntensity = isAmber ? 0.18 : 0.17;
+    mats.emeraldFaceted.emissiveIntensity = isAmber ? 0.30 : 0.28;
+    skyEnv.setEdition(state.edition);
+  } else if (moodKey === 'midnight') {
     renderer.toneMappingExposure = isAmber ? 1.12 : 1.10;
     ambientLight.intensity = 0.34;
+    ambientLight.color.set(isAmber ? '#f5e6e4' : '#dfeee6');
     keyLight.intensity = 2.25;
+    keyLight.color.set('#fff6e4');
     rimLight.intensity = 1.45;
+    rimLight.color.set(isAmber ? '#fff3f2' : '#e8fff4');
     backKeyLight.intensity = 1.25;
     emeraldBacklight.intensity = 3.8;
     emeraldBacklight.color.set(isAmber ? '#fff2ef' : '#eefaf3');
@@ -366,8 +515,11 @@ function setMood(moodKey) {
   } else if (moodKey === 'vendome') {
     renderer.toneMappingExposure = 1.03;
     ambientLight.intensity = 0.44;
+    ambientLight.color.set(isAmber ? '#f5e6e4' : '#dfeee6');
     keyLight.intensity = 1.95;
+    keyLight.color.set('#fff6e4');
     rimLight.intensity = 1.15;
+    rimLight.color.set(isAmber ? '#fff3f2' : '#e8fff4');
     backKeyLight.intensity = 0.95;
     emeraldBacklight.intensity = 2.2;
     emeraldBacklight.color.set(isAmber ? '#fff6f4' : '#f5fcf8');
@@ -385,8 +537,11 @@ function setMood(moodKey) {
   } else if (moodKey === 'backlit') {
     renderer.toneMappingExposure = 1.16;
     ambientLight.intensity = 0.22;
+    ambientLight.color.set(isAmber ? '#f5e6e4' : '#dfeee6');
     keyLight.intensity = 1.48;
+    keyLight.color.set('#fff6e4');
     rimLight.intensity = 2.15;
+    rimLight.color.set(isAmber ? '#fff3f2' : '#e8fff4');
     backKeyLight.intensity = 1.2;
     emeraldBacklight.intensity = 11.0;
     emeraldBacklight.color.set(isAmber ? '#ffe4b5' : '#c4ffe0');
@@ -402,6 +557,13 @@ function setMood(moodKey) {
     mats.emeraldPale.emissiveIntensity = isAmber ? 0.28 : 0.26;
     mats.emeraldFaceted.emissiveIntensity = isAmber ? 0.46 : 0.46;
   }
+
+  // When switching cleanly from Sky Flight into a Studio Mood, transition camera from flight tracking to Cinema Hero!
+  if (!skipViewSync && !isSky && state.view === 'flight') {
+    setCameraView('hero');
+  } else if (!skipViewSync && isSky && state.view === 'hero') {
+    setCameraView('flight');
+  }
 }
 
 function setEdition(editionKey) {
@@ -413,6 +575,7 @@ function setEdition(editionKey) {
   applyEditionVertexColors(butterflyRoot, editionKey);
   sparkleSystem.setEdition(editionKey);
   bokehDust.setEdition(editionKey);
+  skyEnv.setEdition(editionKey);
 
   document.body.classList.toggle('edition-amber', isAmber);
   document.querySelectorAll('.edition-btn').forEach((btn) => {
@@ -430,10 +593,8 @@ function setEdition(editionKey) {
   if (camCrystal) camCrystal.textContent = isAmber ? '金晶微距' : '绿晶微距';
 
   // Harmonize studio lights & refracted backdrop dome with the active edition (pearlescent rose-white for rose gold!)
-  rimLight.color.set(isAmber ? '#fff3f2' : '#e8fff4');
   fillLight.color.set(isAmber ? '#ffe2de' : '#ffe4ad');
-  ambientLight.color.set(isAmber ? '#f5e6e4' : '#dfeee6');
-  setMood(state.mood);
+  setMood(state.mood, true);
 }
 
 // =========================================================================
@@ -495,39 +656,96 @@ controls.addEventListener('start', () => {
   camTween = null;
 });
 
-// Double-click resets smoothly to Cinema Hero view
+// Double-click resets smoothly to Sky Flight or Cinema Hero view
 renderer.domElement.addEventListener('dblclick', () => {
-  setCameraView('hero');
+  setCameraView(state.mood === 'sky' ? 'flight' : 'hero');
 });
 
-// Expose clean control API for instant framing & testing
+// =========================================================================
+// 7. ANIMATION LOOP (BIOMECHANICAL WING FLAPPING, SKY FLIGHT & HOROLOGY)
+// =========================================================================
+let elapsedTime = 0;
+let lastTimestamp = performance.now();
+let currentForeSweep = 0.08;
+let currentHindSweep = 0.06;
+let currentFeatherX = 0.0;
+
+function snapFlightPoseToTime(t) {
+  const isFlight = isAerodynamicFlightActive();
+  const flap = computeWingFlapKinematics(t, isFlight);
+  if (state.wingPoseOverride !== null) {
+    currentForeSweep = state.wingPoseOverride;
+    currentHindSweep = state.wingPoseOverride * 0.94;
+    currentFeatherX = 0;
+  } else if (state.flutterEnabled) {
+    currentForeSweep = flap.foreSweep;
+    currentHindSweep = flap.hindSweep;
+    currentFeatherX = flap.featherX;
+  } else {
+    currentForeSweep = 0.14;
+    currentHindSweep = 0.12;
+    currentFeatherX = 0;
+  }
+
+  wings.forewingR.rotation.y = currentForeSweep;
+  wings.forewingL.rotation.y = -currentForeSweep;
+  wings.hindwingR.rotation.y = currentHindSweep;
+  wings.hindwingL.rotation.y = -currentHindSweep;
+  wings.forewingR.rotation.x = currentFeatherX;
+  wings.forewingL.rotation.x = currentFeatherX;
+  wings.hindwingR.rotation.x = currentFeatherX * 0.72;
+  wings.hindwingL.rotation.x = currentFeatherX * 0.72;
+
+  if (isFlight) {
+    const glideX = Math.sin(t * 0.42) * 1.15;
+    const glideY = 0.02 + Math.sin(t * 0.56) * 0.38 + (state.flutterEnabled ? flap.liftImpulse : 0);
+    const glideZ = Math.cos(t * 0.35) * 0.48;
+    const bankRoll = -Math.cos(t * 0.42) * 0.22;
+    const headingYaw = Math.cos(t * 0.42) * 0.18;
+    const pitchX = 0.94 + (state.flutterEnabled ? flap.liftImpulse * 0.26 : 0) + Math.sin(t * 0.56) * 0.05;
+    flightRig.position.set(glideX, glideY, glideZ);
+    flightRig.rotation.set(0, headingYaw, bankRoll);
+    butterflyRoot.position.set(0, 0, 0);
+    butterflyRoot.rotation.set(pitchX, 0, 0);
+  }
+}
+
+// Expose clean control API for instant framing & visual QA testing
 let renderOnceFn = null;
 window.__butterflyApp = {
   setCameraView,
   setMood,
   setEdition,
   state,
+  setTime(sec) {
+    elapsedTime = sec;
+    snapFlightPoseToTime(elapsedTime);
+    updateWingTipsWorld();
+    if (state.mood === 'sky') {
+      skyEnv.seedInitialWake(wingTipsWorld);
+    }
+    if (renderOnceFn) renderOnceFn();
+  },
   renderNow: () => renderOnceFn && renderOnceFn(),
 };
 
-// =========================================================================
-// 7. ANIMATION LOOP (LIVING HOROLOGY, POETIC WING BREATHING, SPARKLE FIRE)
-// =========================================================================
-let elapsedTime = 0;
-let lastTimestamp = performance.now();
-let currentForeSweep = 0.24;
-let currentHindSweep = 0.20;
+// Initialize default Sky Flight mood cleanly (and respect optional URL query params like ?edition=amber&mood=midnight&view=front)
+setMood('sky', true);
+snapFlightPoseToTime(0.42);
+updateWingTipsWorld();
+skyEnv.seedInitialWake(wingTipsWorld);
 
-// Optional URL query params (?edition=amber&view=front&mood=vendome) for instant editorial framing
 try {
   const urlParams = new URLSearchParams(window.location.search);
   const initEdition = urlParams.get('edition');
   const initMood = urlParams.get('mood');
   const initView = urlParams.get('view');
   if (initEdition && VALID_EDITIONS.has(initEdition)) setEdition(initEdition);
-  if (initMood && VALID_MOODS.has(initMood)) setMood(initMood);
+  if (initMood && VALID_MOODS.has(initMood)) setMood(initMood, true);
   if (initView && CAMERA_VIEWS[initView]) {
     setCameraView(initView, true);
+  } else if (initMood && initMood !== 'sky') {
+    setCameraView('hero', true);
   }
 } catch (_) {
   // Safe fallback inside sandboxed srcdoc/data iframes
@@ -546,6 +764,10 @@ function updateAndRender(dt) {
   elapsedTime += dt;
   const t = elapsedTime;
 
+  const isSky = state.mood === 'sky';
+  const isFlight = isAerodynamicFlightActive();
+  const isStrictBlueprint = state.view === 'front' || state.view === 'back' || state.view === 'side';
+
   // 1. Smooth Camera Preset Glide
   if (camTween) {
     camTween.elapsed += dt;
@@ -556,66 +778,117 @@ function updateAndRender(dt) {
     if (u >= 1) camTween = null;
   }
 
-  // 2. Living Mechanical Watchmaker Gears inside Dorsal & Lateral Thorax!
-  for (let i = 0; i < body.animatedGears.length; i++) {
-    const g = body.animatedGears[i];
-    g.mesh.rotation[g.axis] += g.speed * dt;
-  }
-
-  // 3. Poetic Butterfly Breathing, Wing Flutter & Subtle Hovering Float
+  // 2. Biomechanical Butterfly Wing-Flapping & Aerodynamic Lift Kinematics
+  const flap = computeWingFlapKinematics(t, isFlight);
   let targetForeSweep;
   let targetHindSweep;
+  let targetFeatherX = 0;
+
   if (state.wingPoseOverride !== null) {
     targetForeSweep = state.wingPoseOverride;
     targetHindSweep = state.wingPoseOverride * 0.94;
   } else if (state.flutterEnabled) {
-    const beat = 0.5 + 0.5 * Math.sin(t * 1.45);
-    const beatLag = 0.5 + 0.5 * Math.sin(t * 1.45 - 0.34);
-    targetForeSweep = 0.14 + beat * 0.34;
-    targetHindSweep = 0.12 + beatLag * 0.30;
+    targetForeSweep = flap.foreSweep;
+    targetHindSweep = flap.hindSweep;
+    targetFeatherX = flap.featherX;
   } else {
-    targetForeSweep = 0.18;
-    targetHindSweep = 0.16;
+    targetForeSweep = isFlight ? 0.08 : 0.18;
+    targetHindSweep = isFlight ? 0.06 : 0.16;
   }
 
-  const smoothLerp = 1 - Math.exp(-Math.max(dt, 0.016) * 5.0);
-  currentForeSweep += (targetForeSweep - currentForeSweep) * smoothLerp;
-  currentHindSweep += (targetHindSweep - currentHindSweep) * smoothLerp;
+  // Crisp wing response during lively flight flapping, silky transitions between presets
+  const wingLerp = 1 - Math.exp(-Math.max(dt, 0.016) * (state.wingPoseOverride !== null ? 6.0 : 18.0));
+  const poseLerp = 1 - Math.exp(-Math.max(dt, 0.016) * 4.2);
+
+  currentForeSweep += (targetForeSweep - currentForeSweep) * wingLerp;
+  currentHindSweep += (targetHindSweep - currentHindSweep) * wingLerp;
+  currentFeatherX += (targetFeatherX - currentFeatherX) * wingLerp;
 
   wings.forewingR.rotation.y = currentForeSweep;
   wings.forewingL.rotation.y = -currentForeSweep;
   wings.hindwingR.rotation.y = currentHindSweep;
   wings.hindwingL.rotation.y = -currentHindSweep;
+  wings.forewingR.rotation.x = currentFeatherX;
+  wings.forewingL.rotation.x = currentFeatherX;
+  wings.hindwingR.rotation.x = currentFeatherX * 0.72;
+  wings.hindwingL.rotation.x = currentFeatherX * 0.72;
 
-  const isStrictBlueprint = state.view === 'front' || state.view === 'back' || state.view === 'side';
-  const targetFloatY = state.flutterEnabled && !isStrictBlueprint ? Math.sin(t * 1.15) * 0.14 : 0;
-  const targetPitchX = state.flutterEnabled && !isStrictBlueprint ? Math.sin(t * 0.85) * 0.032 : 0;
-  butterflyRoot.position.y += (targetFloatY - butterflyRoot.position.y) * smoothLerp;
-  butterflyRoot.rotation.x += (targetPitchX - butterflyRoot.rotation.x) * smoothLerp;
-
-  for (const ant of body.antennaeGroups) {
-    const sway = state.flutterEnabled ? Math.sin(t * 1.8 + ant.side) * 0.028 : 0;
-    ant.group.rotation.z = sway;
-    ant.group.rotation.x = Math.cos(t * 1.3 + ant.side * 0.5) * 0.018 * (state.flutterEnabled ? 1 : 0);
+  // 3. Living Mechanical Watchmaker Gears (accelerate in sync with every wing power-stroke!)
+  const gearBoost = state.flutterEnabled && state.wingPoseOverride === null ? flap.gearBoost : 1.0;
+  for (let i = 0; i < body.animatedGears.length; i++) {
+    const g = body.animatedGears[i];
+    g.mesh.rotation[g.axis] += g.speed * gearBoost * dt;
   }
 
-  // 4. Gently Orbiting Specular Shimmer Light
+  // 4. Aerodynamic 3D Sky Flight Soaring Path vs. Upright Studio Hover
+  let targetRigX = 0;
+  let targetRigY = 0;
+  let targetRigZ = 0;
+  let targetRigYaw = 0;
+  let targetRigRoll = 0;
+  let targetBodyY = 0;
+  let targetBodyPitchX = 0;
+
+  if (isFlight) {
+    const activeFly = state.flutterEnabled ? 1.0 : 0.35;
+    targetRigX = Math.sin(t * 0.42) * 1.15 * activeFly;
+    targetRigY = 0.02 + Math.sin(t * 0.56) * 0.38 * activeFly + (state.flutterEnabled ? flap.liftImpulse : 0);
+    targetRigZ = Math.cos(t * 0.35) * 0.48 * activeFly;
+    targetRigRoll = -Math.cos(t * 0.42) * 0.22 * activeFly;
+    targetRigYaw = Math.cos(t * 0.42) * 0.18 * activeFly;
+    // Pitch torso forward ~54° so head leads forward-up (+Z/+Y), dorsal gears face the sky, legs tuck underneath!
+    targetBodyPitchX = 0.94 + (state.flutterEnabled ? flap.liftImpulse * 0.26 : 0) + Math.sin(t * 0.56) * 0.05 * activeFly;
+  } else if (state.flutterEnabled && !isStrictBlueprint) {
+    targetBodyY = flap.liftImpulse * 0.75 + Math.sin(t * 1.15) * 0.10;
+    targetBodyPitchX = Math.sin(t * 0.85) * 0.036 + flap.liftImpulse * 0.10;
+  }
+
+  flightRig.position.x += (targetRigX - flightRig.position.x) * poseLerp;
+  flightRig.position.y += (targetRigY - flightRig.position.y) * poseLerp;
+  flightRig.position.z += (targetRigZ - flightRig.position.z) * poseLerp;
+  flightRig.rotation.y += (targetRigYaw - flightRig.rotation.y) * poseLerp;
+  flightRig.rotation.z += (targetRigRoll - flightRig.rotation.z) * poseLerp;
+
+  butterflyRoot.position.y += (targetBodyY - butterflyRoot.position.y) * poseLerp;
+  butterflyRoot.rotation.x += (targetBodyPitchX - butterflyRoot.rotation.x) * poseLerp;
+
+  // Antennae aerodynamic slipstream vibration & sway
+  for (const ant of body.antennaeGroups) {
+    const freq = isFlight ? 4.2 : 1.9;
+    const sway = state.flutterEnabled ? Math.sin(t * freq + ant.side) * (isFlight ? 0.042 : 0.028) : 0;
+    ant.group.rotation.z = sway;
+    ant.group.rotation.x =
+      (isFlight ? -0.14 : 0) + Math.cos(t * (freq * 0.75) + ant.side * 0.5) * 0.024 * (state.flutterEnabled ? 1 : 0);
+  }
+
+  // 5. Update 3D Sky World, Streaming Cumulus Cloud Sea & Live Wingtip Stardust Wake!
+  if (isSky) {
+    updateWingTipsWorld();
+    const cruiseSpeed = isFlight ? (state.flutterEnabled ? 5.2 + flap.glideWindow * 1.4 : 2.2) : 1.6;
+    skyEnv.update(dt, t, wingTipsWorld, isFlight && state.flutterEnabled, cruiseSpeed);
+  }
+
+  // 6. Gently Orbiting Specular Shimmer Light
   sweepKickerLight.position.set(
     Math.cos(t * 0.52) * 6.5,
     3.6 + Math.sin(t * 0.78) * 2.2,
     6.4 + Math.sin(t * 0.44) * 2.5
   );
 
-  // 5. Update Optical Starburst Sparkles & Atmospheric Bokeh Dust
-  const sparkleGain = state.sparkleEnabled ? (state.mood === 'vendome' ? 0.62 : 1.18) : 0.0;
+  // 7. Update Optical Starburst Sparkles & Atmospheric Bokeh Dust
+  const sparkleGain = state.sparkleEnabled
+    ? isSky ? 1.08 : state.mood === 'vendome' ? 0.62 : 1.18
+    : 0.0;
   sparkleSystem.update(t, camera, sparkleGain);
 
-  const dustOpacity = state.mood === 'vendome' ? 0.12 : state.mood === 'backlit' ? 0.62 : 0.48;
+  const dustOpacity = isSky ? 0.26 : state.mood === 'vendome' ? 0.12 : state.mood === 'backlit' ? 0.62 : 0.48;
   bokehDust.update(t, dustOpacity);
 
   // Align the 3D studio radial spotlight cleanly behind the butterfly from every 360° orbit angle
-  camera.getWorldDirection(studioBackdropMat.uniforms.uCamDir.value);
-  backdropHalo.lookAt(camera.position);
+  if (!isSky) {
+    camera.getWorldDirection(studioBackdropMat.uniforms.uCamDir.value);
+    backdropHalo.lookAt(camera.position);
+  }
 
   controls.update();
   composer.render();
@@ -625,6 +898,7 @@ renderOnceFn = () => {
   if (state.wingPoseOverride !== null) {
     currentForeSweep = state.wingPoseOverride;
     currentHindSweep = state.wingPoseOverride * 0.94;
+    currentFeatherX = 0;
   }
   updateAndRender(0.016);
 };

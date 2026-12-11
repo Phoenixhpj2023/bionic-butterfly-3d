@@ -8,7 +8,7 @@
   <meta name="description" content="以幻想浪漫主义与巴黎高级珠宝工艺打造的仿生机械蝴蝶Three.js实时3D渲染展厅：18K香槟金镂空花丝、半透明祖母绿水晶、密镶钻石与精密机械机芯。" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
-<body class="mood-midnight">
+<body class="mood-sky">
   <div id="canvas-stage" aria-label="仿生机械蝴蝶3D高级珠宝交互展示"></div>
 
   <!-- Minimalist Parisian Haute Joaillerie Editorial Chrome -->
@@ -52,8 +52,9 @@
 
     <div class="rail-group">
       <span class="rail-label">光影氛围</span>
-      <div class="rail-buttons" role="radiogroup" aria-label="影棚灯光模式">
-        <button id="mood-midnight" class="rail-btn is-active" data-mood="midnight" title="午夜丝绒大片光影">午夜丝绒</button>
+      <div class="rail-buttons" role="radiogroup" aria-label="场景氛围模式">
+        <button id="mood-sky" class="rail-btn is-active" data-mood="sky" title="云端天际翱翔大片">云端飞翔</button>
+        <button id="mood-midnight" class="rail-btn" data-mood="midnight" title="午夜丝绒大片光影">午夜丝绒</button>
         <button id="mood-vendome" class="rail-btn" data-mood="vendome" title="芳登广场香槟金沙龙">香槟沙龙</button>
         <button id="mood-backlit" class="rail-btn" data-mood="backlit" title="透晶宝石逆光">透晶逆光</button>
       </div>
@@ -66,7 +67,7 @@
       <div class="rail-toggles">
         <button id="toggle-flutter" class="toggle-btn is-active" aria-pressed="true">
           <span class="toggle-indicator"></span>
-          <span>振翅律动</span>
+          <span>振翅飞翔</span>
         </button>
         <button id="toggle-orbit" class="toggle-btn is-active" aria-pressed="true">
           <span class="toggle-indicator"></span>
@@ -82,7 +83,8 @@
 
   <!-- Bottom Camera Viewpoints Bar -->
   <nav class="camera-dock" aria-label="镜头机位切换">
-    <button id="cam-hero" class="cam-btn is-active" data-view="hero">大片主视角</button>
+    <button id="cam-flight" class="cam-btn is-active" data-view="flight">天际跟拍</button>
+    <button id="cam-hero" class="cam-btn" data-view="hero">大片主视角</button>
     <button id="cam-front" class="cam-btn" data-view="front">正视图</button>
     <button id="cam-back" class="cam-btn" data-view="back">后视图 · 机芯</button>
     <button id="cam-side" class="cam-btn" data-view="side">侧视图</button>
