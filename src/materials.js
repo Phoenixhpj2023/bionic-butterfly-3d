@@ -179,6 +179,10 @@ export function createJewelryStudioEnv(renderer, mood = 'midnight', edition = 'e
   // Balanced rear soft studio panel (keeps dorsal horology bright & crisp without flat glare!)
   addPanel(isAmber ? '#fff6f4' : '#f5fffa', isBacklit ? 7.5 : 2.1, [0, -1, -21], [0, 0, 0], 17, 15);
 
+  // Lateral (+X / -X) champagne studio softboxes so lateral thorax watchmaker gears gleam brightly in Side View!
+  addPanel(isAmber ? '#fff1ee' : '#fff3d6', isVendome ? 5.8 : 7.2, [20, 2.5, 2.0], [0, 0, 0], 12, 13);
+  addPanel(isAmber ? '#fff1ee' : '#fff3d6', isVendome ? 5.8 : 7.2, [-20, 2.5, 2.0], [0, 0, 0], 12, 13);
+
   // Warm antique-gold / blush rose-gold floor bounce panel
   addPanel(isAmber ? '#e0a5a0' : '#d4a654', isVendome ? 3.2 : 2.8, [0, -17, 5], [0, 0, 0], 18, 14);
 
@@ -280,21 +284,21 @@ export function createJewelryMaterials() {
 
   // 3. Satin-Brushed Horological Gold (watchmaker gears & bridges)
   const goldHorology = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#ce973d'),
-    metalness: 0.96,
-    roughness: 0.23,
+    color: new THREE.Color('#dfa94c'),
+    metalness: 0.90,
+    roughness: 0.27,
     roughnessMap: brushedRough,
-    clearcoat: 0.2,
-    clearcoatRoughness: 0.16,
-    envMapIntensity: 1.38,
+    clearcoat: 0.24,
+    clearcoatRoughness: 0.18,
+    envMapIntensity: 1.58,
   });
 
   // 4. Deep Antique Bronze-Obsidian Recessed Thorax Chamber Lining
   const goldDarkRecess = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#181006'),
-    metalness: 0.86,
-    roughness: 0.48,
-    envMapIntensity: 0.45,
+    color: new THREE.Color('#160e05'),
+    metalness: 0.78,
+    roughness: 0.54,
+    envMapIntensity: 0.35,
   });
 
   // 5. Deep Royal Colombian Muzo Translucent Emerald Cabochon Crystal (pure vibrant emerald, zero olive cast!)
@@ -305,23 +309,26 @@ export function createJewelryMaterials() {
     transmission: 0.86,
     ior: 1.58,
     thickness: 1.0,
-    roughness: 0.022,
+    roughness: 0.028,
     metalness: 0.0,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.014,
-    specularIntensity: 1.55,
+    clearcoatRoughness: 0.022,
+    specularIntensity: 1.48,
     specularColor: new THREE.Color('#dcfff0'),
     normalMap: crystalNormal,
-    normalScale: new THREE.Vector2(0.04, 0.04),
+    normalScale: new THREE.Vector2(0.028, 0.028),
     emissive: new THREE.Color('#00381b'),
     emissiveIntensity: 0.20,
-    envMapIntensity: 1.85,
+    envMapIntensity: 1.78,
     side: THREE.DoubleSide,
   });
 
   // Dedicated vertex-colored clone for sculpted 3D wing cabochon emeralds (subtle rich dark jewel bezel rim shading!)
   const emeraldWingDeep = emeraldDeep.clone();
   emeraldWingDeep.vertexColors = true;
+  emeraldWingDeep.roughness = 0.042;
+  emeraldWingDeep.clearcoatRoughness = 0.036;
+  emeraldWingDeep.normalScale = new THREE.Vector2(0.022, 0.022);
 
   // 6. Inner Botanical Translucent Emerald-to-Celadon Crystal (driven by per-vertex root-to-tip optical color grading!)
   const emeraldPale = new THREE.MeshPhysicalMaterial({
@@ -332,19 +339,19 @@ export function createJewelryMaterials() {
     transmission: 0.85,
     ior: 1.56,
     thickness: 0.62,
-    roughness: 0.036,
+    roughness: 0.046,
     metalness: 0.0,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.022,
-    iridescence: 0.18,
+    clearcoatRoughness: 0.038,
+    iridescence: 0.16,
     iridescenceIOR: 1.38,
-    specularIntensity: 1.35,
+    specularIntensity: 1.28,
     specularColor: new THREE.Color('#ecfff6'),
     normalMap: crystalNormal,
-    normalScale: new THREE.Vector2(0.052, 0.052),
+    normalScale: new THREE.Vector2(0.030, 0.030),
     emissive: new THREE.Color('#003018'),
-    emissiveIntensity: 0.14,
-    envMapIntensity: 1.75,
+    emissiveIntensity: 0.15,
+    envMapIntensity: 1.65,
     side: THREE.DoubleSide,
   });
 

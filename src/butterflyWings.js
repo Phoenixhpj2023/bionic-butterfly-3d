@@ -4,7 +4,6 @@ import {
   createPearEmeraldGeometry,
   createSculptedCabochonCrystal,
   createSolitaireDiamondSetting,
-  createSpiralPoints2D,
   createWingFiligreeMesh,
   mergeStaticMeshesByMaterial,
 } from './geometryHelpers.js';
@@ -87,8 +86,8 @@ function paleCellAmberColorFn(_lx, _ly, rimT, outCol) {
  * Builds one Forewing (side = +1 right, side = -1 left) from our 1:1 verified CAD blueprint.
  */
 function buildForewing(side, mats, diamondGeo, solitaireGeo = diamondGeo) {
-  const pivotX = 0.45;
-  const pivotY = 0.18;
+  const pivotX = 0.40;
+  const pivotY = 0.16;
   const pivotZ = -0.24;
 
   const wingGroup = new THREE.Group();
@@ -121,21 +120,21 @@ function buildForewing(side, mats, diamondGeo, solitaireGeo = diamondGeo) {
   const bp = WING_BLUEPRINT.fore;
 
   // =========================================================================
-  // 1. EXACT DOUBLE-RAIL 18K GOLD SILHOUETTE & PAVÉ DIAMOND BORDERS
+  // 1. EXACT DOUBLE-RAIL 18K GOLD SILHOUETTE & EXTENDED PAVÉ DIAMOND BORDERS
   // =========================================================================
-  addWire(bp.costaOuter, 0.046, 0.042, mats.goldPolished, { segments: 48 });
-  addWire(bp.costaInner, 0.034, 0.028, mats.goldPolished, { segments: 42 });
-  addPave(bp.costaPave, { spacing: 0.105, radiusStart: 0.040, radiusEnd: 0.034, sparkleEvery: 3 });
+  addWire(bp.costaOuter, 0.050, 0.044, mats.goldPolished, { segments: 48 });
+  addWire(bp.costaInner, 0.036, 0.030, mats.goldPolished, { segments: 42 });
+  addPave(bp.costaPave, { spacing: 0.102, radiusStart: 0.044, radiusEnd: 0.026, sparkleEvery: 3 });
 
-  addWire(bp.termenOuter, 0.046, 0.040, mats.goldPolished, { segments: 46 });
-  addWire(bp.termenInner, 0.032, 0.028, mats.goldPolished, { segments: 40 });
-  addPave(bp.termenPave, { spacing: 0.108, radiusStart: 0.052, radiusEnd: 0.038, sparkleEvery: 3 });
+  addWire(bp.termenOuter, 0.050, 0.044, mats.goldPolished, { segments: 46 });
+  addWire(bp.termenInner, 0.034, 0.030, mats.goldPolished, { segments: 40 });
+  addPave(bp.termenPave, { spacing: 0.106, radiusStart: 0.054, radiusEnd: 0.036, sparkleEvery: 3 });
 
-  addWire(bp.lowerOuter, 0.042, 0.044, mats.goldPolished, { segments: 36 });
-  addWire(bp.lowerInner, 0.028, 0.030, mats.goldFiligree, { segments: 32 });
+  addWire(bp.lowerOuter, 0.046, 0.046, mats.goldPolished, { segments: 36 });
+  addWire(bp.lowerInner, 0.030, 0.032, mats.goldFiligree, { segments: 32 });
 
   // =========================================================================
-  // 2. HERO SOLITAIRE DIAMONDS (EXACT BLUEPRINT CENTERS & SIZES)
+  // 2. HERO SOLITAIRE DIAMONDS (EXACT 2x-VERIFIED BLUEPRINT CENTERS & SIZES)
   // =========================================================================
   for (const sol of bp.solitaires) {
     const lx = (sol.x - pivotX) * side;
@@ -144,31 +143,44 @@ function buildForewing(side, mats, diamondGeo, solitaireGeo = diamondGeo) {
   }
 
   // =========================================================================
-  // 3. FLOWING ART NOUVEAU RADIAL VEINS & CONNECTED C-SCROLLS
+  // 3. PIXEL-EXACT CONNECTED ART NOUVEAU CURVED RIBS & CALLIGRAPHIC SCROLLS
   // =========================================================================
-  // Main structural radial veins (first 8 entries)
-  for (let i = 0; i < 8; i++) {
-    const r0 = i === 7 ? 0.024 : 0.029;
-    const r1 = i === 7 ? 0.020 : 0.024;
-    addWire(bp.veins[i], r0, r1, i === 7 ? mats.goldPolished : mats.goldFiligree, { segments: 28 });
-  }
-
-  // Internal botanical stained-glass facet grooves carved directly into sculpted forewing pale petals #6 & #8
-  const foreBotanicalLocal = bp.veins.slice(8).map((line) => toLocal(line, false));
-
-  // Van Cleef & Arpels Filigree C-Scrolls with golden terminal beads
   const beadGeo = new THREE.SphereGeometry(1, 8, 6);
-  for (const s of bp.scrolls) {
-    const pts = createSpiralPoints2D(s.cx, s.cy, s.a0, s.a1, s.r0, s.r1, 18);
-    addWire(pts, 0.025, 0.014, mats.goldPolished, { segments: 22, radialSegments: 7 });
-    const endPt = pts[pts.length - 1];
-    const lx = (endPt[0] - pivotX) * side;
-    const ly = endPt[1] - pivotY;
-    const granule = new THREE.Mesh(beadGeo, mats.goldPolished);
-    granule.position.set(lx, ly, camberFn(lx, ly));
-    granule.scale.setScalar(0.021);
-    wingGroup.add(granule);
+  const addGranule = (wx, wy, rad = 0.024) => {
+    const lx = (wx - pivotX) * side;
+    const ly = wy - pivotY;
+    const g = new THREE.Mesh(beadGeo, mats.goldPolished);
+    g.position.set(lx, ly, camberFn(lx, ly));
+    g.scale.setScalar(rad);
+    wingGroup.add(g);
+  };
+
+  // Indices 0..4: Sweeping arched structural ribs; 5: Hero S-scroll vine; 6..11: Connected calligraphic scrolls; 12..13: Lower cradle bridges
+  const foreScrollIndices = new Set([5, 6, 7, 8, 9, 10, 11]);
+  for (let i = 0; i < bp.veins.length; i++) {
+    const line = bp.veins[i];
+    const isHeroVine = i === 5;
+    const isScroll = foreScrollIndices.has(i);
+    if (isHeroVine) {
+      // Iconic grand forewing S-scroll trunk: swells boldly through the heart and tapers gracefully into the volute!
+      addWire(line, 0.030, 0.017, mats.goldPolished, {
+        segments: 38,
+        radiusFn: (u) => 0.028 + 0.010 * Math.sin(u * Math.PI * 0.85) - 0.013 * Math.pow(u, 1.5),
+      });
+      const endPt = line[line.length - 1];
+      addGranule(endPt[0], endPt[1], 0.026);
+    } else if (isScroll) {
+      // Connected Van Cleef & Arpels calligraphic scroll branching directly from parent rib -> tapered gold bead!
+      addWire(line, 0.029, 0.016, mats.goldPolished, { segments: 26, radialSegments: 7 });
+      const endPt = line[line.length - 1];
+      addGranule(endPt[0], endPt[1], 0.023);
+    } else {
+      addWire(line, 0.031, 0.026, mats.goldFiligree, { segments: 30 });
+    }
   }
+
+  // Crisp plique-à-jour botanical cell grooves carved directly into sculpted forewing pale petals #6 & #8
+  const foreBotanicalLocal = (bp.botanicalVeins || []).map((line) => toLocal(line, false));
 
   // =========================================================================
   // 4. ALL 11 PIXEL-EXACT SCULPTED 3D DOMED CABOCHON CRYSTALS ON FOREWING!
@@ -179,15 +191,15 @@ function buildForewing(side, mats, diamondGeo, solitaireGeo = diamondGeo) {
   for (const c of WING_BLUEPRINT.foreCrystals) {
     const localPts = toLocal(c.pts, true);
     const isInnerPetal = c.id === 6 || c.id === 8 || c.id === 10;
+    const isGroovedPetal = c.id === 6 || c.id === 8;
 
     if (c.type === 'deep') {
-      // Plump glossy royal cabochon with deep shadowed bezel rim!
       wingGroup.add(
         createSculptedCabochonCrystal(localPts, mats.emeraldWingDeep, mats.goldFiligree, camberFn, {
-          domeHeight: 0.074,
+          domeHeight: 0.076,
           curveSamples: 38,
-          maxEdge: 0.12,
-          bezelRadius: 0.027,
+          maxEdge: 0.115,
+          bezelRadius: 0.030,
           edgeRimDarken: 0.56,
         })
       );
@@ -201,16 +213,15 @@ function buildForewing(side, mats, diamondGeo, solitaireGeo = diamondGeo) {
         tint: 'emerald',
       });
     } else {
-      // Translucent botanical root-to-tip crystal (#6, #8, #10) or sub-apex pale drop (#1)
       wingGroup.add(
         createSculptedCabochonCrystal(localPts, mats.emeraldPale, mats.goldFiligree, camberFn, {
-          domeHeight: isInnerPetal ? 0.058 : 0.054,
-          curveSamples: isInnerPetal ? 44 : 32,
-          maxEdge: isInnerPetal ? 0.13 : 0.11,
-          bezelRadius: 0.026,
+          domeHeight: isInnerPetal ? 0.060 : 0.056,
+          curveSamples: isGroovedPetal ? 48 : 36,
+          maxEdge: isGroovedPetal ? 0.082 : 0.11,
+          bezelRadius: 0.029,
           colorFn: isInnerPetal ? innerPetalColorFn : paleCellColorFn,
           altColorFn: isInnerPetal ? innerPetalAmberFn : paleCellAmberColorFn,
-          botanicalGrooves: c.id === 6 || c.id === 8 ? foreBotanicalLocal : null,
+          botanicalGrooves: isGroovedPetal ? foreBotanicalLocal : null,
         })
       );
     }
@@ -238,8 +249,8 @@ function buildForewing(side, mats, diamondGeo, solitaireGeo = diamondGeo) {
  * Builds one Swallowtail Hindwing (side = +1 right, side = -1 left) from our 1:1 verified CAD blueprint.
  */
 function buildHindwing(side, mats, diamondGeo, pearEmeraldGeo, solitaireGeo = diamondGeo) {
-  const pivotX = 0.43;
-  const pivotY = -0.24;
+  const pivotX = 0.42;
+  const pivotY = -0.26;
   const pivotZ = -0.30;
 
   const wingGroup = new THREE.Group();
@@ -273,29 +284,29 @@ function buildHindwing(side, mats, diamondGeo, pearEmeraldGeo, solitaireGeo = di
   // =========================================================================
   // 1. EXACT DOUBLE-RAIL HINDWING FRAME, SCALLOPS & SLENDER SWALLOWTAIL STALK
   // =========================================================================
-  addWire(bp.costaOuter, 0.044, 0.038, mats.goldPolished, { segments: 42 });
-  addWire(bp.costaInner, 0.032, 0.028, mats.goldPolished, { segments: 38 });
-  addPave(bp.costaPave, { spacing: 0.105, radiusStart: 0.044, radiusEnd: 0.038, sparkleEvery: 3 });
+  addWire(bp.costaOuter, 0.048, 0.042, mats.goldPolished, { segments: 42 });
+  addWire(bp.costaInner, 0.035, 0.030, mats.goldPolished, { segments: 38 });
+  addPave(bp.costaPave, { spacing: 0.104, radiusStart: 0.046, radiusEnd: 0.036, sparkleEvery: 3 });
 
   for (const lobe of bp.scallopsOuter) {
-    addWire(lobe, 0.042, 0.038, mats.goldPolished, { segments: 22 });
+    addWire(lobe, 0.046, 0.042, mats.goldPolished, { segments: 24 });
   }
-  addWire(bp.scallopsInner, 0.028, 0.026, mats.goldFiligree, { segments: 44 });
+  addWire(bp.scallopsInner, 0.031, 0.029, mats.goldFiligree, { segments: 44 });
   for (const sp of bp.scallopsPave) {
-    addPave(sp, { spacing: 0.108, radiusStart: 0.042, radiusEnd: 0.042, sparkleEvery: 3 });
+    addPave(sp, { spacing: 0.108, radiusStart: 0.046, radiusEnd: 0.044, sparkleEvery: 3 });
   }
 
-  // Ultra-slender swooping swallowtail stalk & teardrop bezel cradle
-  addWire(bp.tailOuter, 0.038, 0.038, mats.goldPolished, { segments: 38 });
-  addWire(bp.tailInner, 0.038, 0.038, mats.goldPolished, { segments: 38 });
-  addPave(bp.tailPave, { spacing: 0.10, radiusStart: 0.036, radiusEnd: 0.048, sparkleEvery: 3 });
+  // Ultra-slender swooping swallowtail stalk & bold teardrop bezel cradle
+  addWire(bp.tailOuter, 0.042, 0.042, mats.goldPolished, { segments: 38 });
+  addWire(bp.tailInner, 0.042, 0.042, mats.goldPolished, { segments: 38 });
+  addPave(bp.tailPave, { spacing: 0.098, radiusStart: 0.038, radiusEnd: 0.058, sparkleEvery: 3 });
 
   // Widening twin-diamond shoulder directly above the swallowtail pear emerald!
-  for (const [wx, wy, rad] of [[3.45, -4.11, 0.042], [3.59, -4.13, 0.042]]) {
+  for (const [wx, wy, rad] of [[3.45, -4.11, 0.048], [3.60, -4.13, 0.048]]) {
     addPave([[wx, wy], [wx + 0.001, wy - 0.001]], { spacing: 0.5, radiusStart: rad, radiusEnd: rad, sparkleEvery: 1 });
   }
 
-  // ICONIC SWALLOWTAIL PEAR-CUT FACETED DEEP EMERALD GEM!
+  // ICONIC SWALLOWTAIL PEAR-CUT FACETED GEM!
   const [pearWX, pearWY] = WING_BLUEPRINT.tailPearCenter;
   const pearLX = (pearWX - pivotX) * side;
   const pearLY = pearWY - pivotY;
@@ -308,7 +319,7 @@ function buildHindwing(side, mats, diamondGeo, pearEmeraldGeo, solitaireGeo = di
 
   pearGroup.add(new THREE.Mesh(pearEmeraldGeo, mats.emeraldFaceted));
 
-  const prongGeo = new THREE.SphereGeometry(0.025, 8, 6);
+  const prongGeo = new THREE.SphereGeometry(0.026, 8, 6);
   for (const [px, py] of [[0, 0.25], [-0.14, 0.04], [0.14, 0.04], [-0.13, -0.17], [0.13, -0.17], [0, -0.26]]) {
     for (const pz of [0.065, -0.065]) {
       const pr = new THREE.Mesh(prongGeo, mats.goldPolished);
@@ -332,19 +343,19 @@ function buildHindwing(side, mats, diamondGeo, pearEmeraldGeo, solitaireGeo = di
     tint: 'emerald',
   });
 
-  // Lower scalloped hem (2 diamond-paved concave arches inward of tail)
-  addWire(bp.lowerArch1Outer, 0.042, 0.038, mats.goldPolished, { segments: 20 });
-  addWire(bp.lowerArch1Inner, 0.026, 0.026, mats.goldFiligree, { segments: 18 });
-  addWire(bp.lowerArch2Outer, 0.042, 0.038, mats.goldPolished, { segments: 20 });
-  addWire(bp.lowerArch2Inner, 0.026, 0.026, mats.goldFiligree, { segments: 18 });
-  addPave(bp.lowerPave1, { spacing: 0.108, radiusStart: 0.044, radiusEnd: 0.048, sparkleEvery: 3 });
-  addPave(bp.lowerPave2, { spacing: 0.108, radiusStart: 0.046, radiusEnd: 0.042, sparkleEvery: 3 });
+  // Lower scalloped hem (2 fuller rounded Gothic ogee diamond-paved arches inward of tail)
+  addWire(bp.lowerArch1Outer, 0.046, 0.042, mats.goldPolished, { segments: 24 });
+  addWire(bp.lowerArch1Inner, 0.030, 0.030, mats.goldFiligree, { segments: 22 });
+  addWire(bp.lowerArch2Outer, 0.046, 0.042, mats.goldPolished, { segments: 24 });
+  addWire(bp.lowerArch2Inner, 0.030, 0.030, mats.goldFiligree, { segments: 22 });
+  addPave(bp.lowerPave1, { spacing: 0.106, radiusStart: 0.048, radiusEnd: 0.052, sparkleEvery: 3 });
+  addPave(bp.lowerPave2, { spacing: 0.106, radiusStart: 0.050, radiusEnd: 0.046, sparkleEvery: 3 });
 
-  // Inner margin bordering the emerald abdomen
-  addWire(bp.innerMarginOuter, 0.040, 0.040, mats.goldPolished, { segments: 44 });
-  addWire(bp.innerMarginInner, 0.026, 0.026, mats.goldFiligree, { segments: 40 });
-  addPave(bp.innerPaveBottom, { spacing: 0.105, radiusStart: 0.042, radiusEnd: 0.036, sparkleEvery: 3 });
-  addPave(bp.innerPaveTop, { spacing: 0.102, radiusStart: 0.038, radiusEnd: 0.030, sparkleEvery: 4 });
+  // Inner margin bordering the gemstone abdomen
+  addWire(bp.innerMarginOuter, 0.044, 0.044, mats.goldPolished, { segments: 44 });
+  addWire(bp.innerMarginInner, 0.030, 0.030, mats.goldFiligree, { segments: 40 });
+  addPave(bp.innerPaveBottom, { spacing: 0.104, radiusStart: 0.046, radiusEnd: 0.040, sparkleEvery: 3 });
+  addPave(bp.innerPaveTop, { spacing: 0.100, radiusStart: 0.042, radiusEnd: 0.034, sparkleEvery: 4 });
 
   // =========================================================================
   // 2. HINDWING SOLITAIRE DIAMOND
@@ -356,31 +367,38 @@ function buildHindwing(side, mats, diamondGeo, pearEmeraldGeo, solitaireGeo = di
   }
 
   // =========================================================================
-  // 3. RADIAL MULLION GOLD VEINS, BOTANICAL CELL VEINS & C-SCROLLS
+  // 3. RADIAL MULLION GOLD VEINS, CONNECTED ART NOUVEAU SCROLLS & CRADLE LOOP
   // =========================================================================
-  for (let i = 0; i < 7; i++) {
-    addWire(bp.veins[i], 0.029, 0.023, mats.goldFiligree, { segments: 26 });
-  }
-
-  // Internal botanical stained-glass facet grooves carved directly into sculpted hindwing pale petal #13
-  const hindBotanicalLocal = bp.veins.slice(7).map((line) => toLocal(line, false));
-
   const beadGeo = new THREE.SphereGeometry(1, 8, 6);
-  for (const s of bp.scrolls) {
-    const pts = createSpiralPoints2D(s.cx, s.cy, s.a0, s.a1, s.r0, s.r1, 16);
-    addWire(pts, 0.024, 0.014, mats.goldPolished, { segments: 20, radialSegments: 7 });
-    const endPt = pts[pts.length - 1];
-    const lx = (endPt[0] - pivotX) * side;
-    const ly = endPt[1] - pivotY;
-    const granule = new THREE.Mesh(beadGeo, mats.goldPolished);
-    granule.position.set(lx, ly, camberFn(lx, ly));
-    granule.scale.setScalar(0.020);
-    wingGroup.add(granule);
+  const addGranule = (wx, wy, rad = 0.024) => {
+    const lx = (wx - pivotX) * side;
+    const ly = wy - pivotY;
+    const g = new THREE.Mesh(beadGeo, mats.goldPolished);
+    g.position.set(lx, ly, camberFn(lx, ly));
+    g.scale.setScalar(rad);
+    wingGroup.add(g);
+  };
+
+  for (let i = 0; i < bp.veins.length; i++) {
+    const line = bp.veins[i];
+    if (i === 7 || i === 8) {
+      // Grand upper-hindwing scroll (7) & graceful inner-gallery S-scroll (8) with terminal gold bead!
+      addWire(line, 0.030, 0.017, mats.goldPolished, { segments: 26, radialSegments: 7 });
+      const endPt = line[line.length - 1];
+      addGranule(endPt[0], endPt[1], 0.025);
+    } else if (i === 9) {
+      // Sculpted Gothic arched cradle loop linking inner petal #13 and the hindwing solitaire!
+      addWire(line, 0.030, 0.028, mats.goldPolished, { segments: 28 });
+    } else {
+      addWire(line, 0.032, 0.026, mats.goldFiligree, { segments: 26 });
+    }
   }
+
+  // Crisp plique-à-jour botanical stained-glass facet grooves carved directly into hindwing petals #11 & #13
+  const hindBotanicalLocal = (bp.botanicalVeins || []).map((line) => toLocal(line, false));
 
   // =========================================================================
   // 4. ALL 15 PIXEL-EXACT SCULPTED 3D DOMED CABOCHON CRYSTALS ON HINDWING!
-  //    (3 Inner Botanical Petals + 5 Frosted Sparkling Arches + 7 Concave-Arched Emerald Bays!)
   // =========================================================================
   const hindInnerColorFn = makeInnerPetalColorFn(pivotX, side, 0.68, 1.82);
   const hindInnerAmberFn = makeInnerPetalAmberColorFn(pivotX, side, 0.68, 1.82);
@@ -389,15 +407,15 @@ function buildHindwing(side, mats, diamondGeo, pearEmeraldGeo, solitaireGeo = di
   for (const c of WING_BLUEPRINT.hindCrystals) {
     const localPts = toLocal(c.pts, true);
     const isInnerPetal = c.id === 11 || c.id === 13 || c.id === 14;
+    const isGroovedPetal = c.id === 11 || c.id === 13;
 
     if (c.type === 'deep') {
-      // Plump concave-arched deep royal stained-glass cabochon!
       wingGroup.add(
         createSculptedCabochonCrystal(localPts, mats.emeraldWingDeep, mats.goldFiligree, camberFn, {
-          domeHeight: 0.072,
+          domeHeight: 0.074,
           curveSamples: 38,
-          maxEdge: 0.12,
-          bezelRadius: 0.027,
+          maxEdge: 0.115,
+          bezelRadius: 0.030,
           edgeRimDarken: 0.56,
         })
       );
@@ -411,16 +429,14 @@ function buildHindwing(side, mats, diamondGeo, pearEmeraldGeo, solitaireGeo = di
         tint: 'emerald',
       });
     } else if (c.type === 'frosted') {
-      // Luminous frosted quartz crystal arch dusted with tiny micro-pavé sparkle diamonds!
       wingGroup.add(
         createSculptedCabochonCrystal(localPts, mats.emeraldFrosted, mats.goldFiligree, camberFn, {
-          domeHeight: 0.048,
+          domeHeight: 0.050,
           curveSamples: 32,
-          maxEdge: 0.11,
-          bezelRadius: 0.023,
+          maxEdge: 0.105,
+          bezelRadius: 0.025,
         })
       );
-      // Sprinkle 3 delicate microscopic sparkle pavé diamonds onto front & back of each frosted arch!
       const cxL = (c.center[0] - pivotX) * side;
       const cyL = c.center[1] - pivotY;
       const offsets = [
@@ -441,16 +457,15 @@ function buildHindwing(side, mats, diamondGeo, pearEmeraldGeo, solitaireGeo = di
         }
       }
     } else {
-      // Translucent botanical root-to-tip petals (#11, #13, #14) & upper-side pale bay (#15)
       wingGroup.add(
         createSculptedCabochonCrystal(localPts, mats.emeraldPale, mats.goldFiligree, camberFn, {
-          domeHeight: isInnerPetal ? 0.060 : 0.058,
-          curveSamples: isInnerPetal ? 44 : 34,
-          maxEdge: isInnerPetal ? 0.13 : 0.11,
-          bezelRadius: 0.026,
+          domeHeight: isInnerPetal ? 0.062 : 0.058,
+          curveSamples: isGroovedPetal ? 48 : 36,
+          maxEdge: isGroovedPetal ? 0.082 : 0.11,
+          bezelRadius: 0.029,
           colorFn: isInnerPetal ? hindInnerColorFn : paleCellColorFn,
           altColorFn: isInnerPetal ? hindInnerAmberFn : paleCellAmberColorFn,
-          botanicalGrooves: c.id === 13 ? hindBotanicalLocal : null,
+          botanicalGrooves: isGroovedPetal ? hindBotanicalLocal : null,
         })
       );
     }

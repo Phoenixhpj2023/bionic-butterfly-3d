@@ -311,8 +311,8 @@ export function createWatchGearGeometry({
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: thickness,
     bevelEnabled: true,
-    bevelThickness: Math.min(0.006, thickness * 0.2),
-    bevelSize: 0.004,
+    bevelThickness: Math.min(0.0085, thickness * 0.24),
+    bevelSize: 0.0055,
     bevelSegments: 2,
     curveSegments: 8,
   });
@@ -516,11 +516,25 @@ export function createSculptedCabochonCrystal(
     bndEdgeSet.add(Math.min(i, j) + '_' + Math.max(i, j));
   }
 
-  // Adaptive longest-edge midpoint subdivision (watertight, zero cracks, zero skinny flat slivers!)
+  // Point-in-polygon guard so Laplacian relaxation NEVER pulls interior vertices outside concave crescent/leaf edges!
+  const pointInPoly2D = (px, py, poly) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1];
+      const xj = poly[j][0], yj = poly[j][1];
+      const intersect = (yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi;
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  };
+
+  // Watertight consistent edge-length subdivision (both adjacent triangles ALWAYS agree on splitting any shared edge!)
   for (let pass = 0; pass < 3; pass++) {
+    if (verts.length >= 440) break;
     const splitMap = new Map();
     const nextTris = [];
     let anySplit = false;
+    const thresh = maxEdge;
 
     const getMid = (a, b) => {
       const key = Math.min(a, b) + '_' + Math.max(a, b);
@@ -544,23 +558,41 @@ export function createSculptedCabochonCrystal(
       const dab = Math.hypot(verts[a][0] - verts[b][0], verts[a][1] - verts[b][1]);
       const dbc = Math.hypot(verts[b][0] - verts[c][0], verts[b][1] - verts[c][1]);
       const dca = Math.hypot(verts[c][0] - verts[a][0], verts[c][1] - verts[a][1]);
-      const maxD = Math.max(dab, dbc, dca);
 
-      if (maxD > maxEdge && verts.length < 320) {
+      const sab = dab > thresh;
+      const sbc = dbc > thresh;
+      const sca = dca > thresh;
+      const sc = (sab ? 1 : 0) + (sbc ? 1 : 0) + (sca ? 1 : 0);
+
+      if (sc === 3) {
         anySplit = true;
-        // Split all edges exceeding 0.72 * maxEdge for equilateral smooth triangles
-        const sab = dab > maxEdge * 0.78;
-        const sbc = dbc > maxEdge * 0.78;
-        const sca = dca > maxEdge * 0.78;
-        if (sab && sbc && sca) {
-          const mab = getMid(a, b);
-          const mbc = getMid(b, c);
-          const mca = getMid(c, a);
-          nextTris.push([a, mab, mca], [mab, b, mbc], [mca, mbc, c], [mab, mbc, mca]);
-        } else if (dab >= dbc && dab >= dca) {
+        const mab = getMid(a, b);
+        const mbc = getMid(b, c);
+        const mca = getMid(c, a);
+        nextTris.push([a, mab, mca], [mab, b, mbc], [mca, mbc, c], [mab, mbc, mca]);
+      } else if (sc === 2) {
+        anySplit = true;
+        // Rotate so the unsplit edge is (b, c)
+        let u, v, w;
+        if (!sbc) { u = a; v = b; w = c; }
+        else if (!sca) { u = b; v = c; w = a; }
+        else { u = c; v = a; w = b; }
+        const muv = getMid(u, v);
+        const mwu = getMid(w, u);
+        // Split remaining quad along its shorter diagonal for smoother normals
+        const d1 = Math.hypot(verts[muv][0] - verts[w][0], verts[muv][1] - verts[w][1]);
+        const d2 = Math.hypot(verts[mwu][0] - verts[v][0], verts[mwu][1] - verts[v][1]);
+        if (d1 <= d2) {
+          nextTris.push([u, muv, mwu], [muv, v, w], [muv, w, mwu]);
+        } else {
+          nextTris.push([u, muv, mwu], [muv, v, mwu], [mwu, v, w]);
+        }
+      } else if (sc === 1) {
+        anySplit = true;
+        if (sab) {
           const mab = getMid(a, b);
           nextTris.push([a, mab, c], [mab, b, c]);
-        } else if (dbc >= dab && dbc >= dca) {
+        } else if (sbc) {
           const mbc = getMid(b, c);
           nextTris.push([a, b, mbc], [a, mbc, c]);
         } else {
@@ -575,8 +607,8 @@ export function createSculptedCabochonCrystal(
     if (!anySplit) break;
   }
 
-  // Gentle Laplacian interior vertex relaxation for ultra-smooth organic cabochon normals
-  for (let iter = 0; iter < 2; iter++) {
+  // Concave-safe Laplacian interior vertex relaxation for ultra-smooth organic cabochon normals
+  for (let iter = 0; iter < 3; iter++) {
     const sumX = new Float64Array(verts.length);
     const sumY = new Float64Array(verts.length);
     const deg = new Uint16Array(verts.length);
@@ -594,8 +626,12 @@ export function createSculptedCabochonCrystal(
     }
     for (let i = 0; i < verts.length; i++) {
       if (!isBoundary[i] && deg[i] > 0) {
-        verts[i][0] = verts[i][0] * 0.45 + (sumX[i] / deg[i]) * 0.55;
-        verts[i][1] = verts[i][1] * 0.45 + (sumY[i] / deg[i]) * 0.55;
+        const nx = verts[i][0] * 0.5 + (sumX[i] / deg[i]) * 0.5;
+        const ny = verts[i][1] * 0.5 + (sumY[i] / deg[i]) * 0.5;
+        if (pointInPoly2D(nx, ny, bnd)) {
+          verts[i][0] = nx;
+          verts[i][1] = ny;
+        }
       }
     }
   }
@@ -621,14 +657,14 @@ export function createSculptedCabochonCrystal(
     if (minD > dMax) dMax = minD;
   }
 
-  // Compute 3D elliptical cabochon dome height + optional carved botanical polygonal cell grooves!
+  // Compute 3D elliptical cabochon dome height + silky carved botanical polygonal cell grooves!
   const heights = new Float32Array(verts.length);
   const grooveStrengths = new Float32Array(verts.length);
-  const effectiveDome = Math.min(domeHeight, dMax * 0.72 + 0.014);
+  const effectiveDome = Math.min(domeHeight, dMax * 0.66 + 0.012);
   for (let i = 0; i < verts.length; i++) {
     const t = Math.min(1, dists[i] / dMax);
-    // Smooth glossy cabochon cushion curve: steep rounded jewel rim rising to plump pillow crown!
-    let h = effectiveDome * Math.pow(Math.sin(t * Math.PI * 0.5), 0.58);
+    // Smooth glossy blown-glass cabochon cushion curve (zero sharp faceted crease!)
+    let h = effectiveDome * Math.pow(Math.sin(t * Math.PI * 0.5), 0.66);
 
     if (botanicalGrooves && botanicalGrooves.length > 0 && h > 0.002) {
       const vx = verts[i][0];
@@ -641,12 +677,30 @@ export function createSculptedCabochonCrystal(
           if (d < minVeinD) minVeinD = d;
         }
       }
-      // Carve crisp delicate stained-glass botanical facet valley along internal petal veins!
-      const groove = Math.exp(-Math.pow(minVeinD / 0.036, 2)) * Math.min(1, t * 2.2);
+      // Silky Van Cleef plique-à-jour stained-glass botanical vein indentation (crisp color, zero harsh normal jaggies!)
+      const groove = Math.exp(-Math.pow(minVeinD / 0.026, 2)) * Math.min(1, t * 2.2);
       grooveStrengths[i] = groove;
-      h *= 1.0 - 0.34 * groove;
+      h *= 1.0 - 0.20 * groove;
     }
     heights[i] = h;
+  }
+
+  // 2 passes of smooth Laplacian height relaxation on interior vertices -> hand-polished liquid crystal normals!
+  const heightPasses = botanicalGrooves && botanicalGrooves.length > 0 ? 1 : 2;
+  for (let pass = 0; pass < heightPasses; pass++) {
+    const sumH = new Float64Array(verts.length);
+    const deg = new Uint16Array(verts.length);
+    for (let t = 0; t < tris.length; t++) {
+      const [a, b, c] = tris[t];
+      sumH[a] += heights[b] + heights[c]; deg[a] += 2;
+      sumH[b] += heights[a] + heights[c]; deg[b] += 2;
+      sumH[c] += heights[a] + heights[b]; deg[c] += 2;
+    }
+    for (let i = 0; i < verts.length; i++) {
+      if (!isBoundary[i] && deg[i] > 0) {
+        heights[i] = heights[i] * 0.55 + (sumH[i] / deg[i]) * 0.45;
+      }
+    }
   }
 
   // Assemble watertight double-sided 3D cabochon BufferGeometry (front +h dome, back -h dome)
@@ -660,8 +714,8 @@ export function createSculptedCabochonCrystal(
   const colorsAmber = useColors ? new Float32Array(totalVerts * 3) : null;
   const tmpCol = new THREE.Color();
   const tmpAltCol = new THREE.Color();
-  const grooveColEmerald = new THREE.Color('#065c2d');
-  const grooveColAmber = new THREE.Color('#cc6600');
+  const grooveColEmerald = new THREE.Color('#045427');
+  const grooveColAmber = new THREE.Color('#b85500');
 
   // Compute bounding box for clean planar UV projection
   let minX = 999, maxX = -999, minY = 999, maxY = -999;
@@ -710,8 +764,8 @@ export function createSculptedCabochonCrystal(
         tmpAltCol.setRGB(1, 1, 1);
       }
       if (grooveStrengths[i] > 0.01) {
-        tmpCol.lerp(grooveColEmerald, grooveStrengths[i] * 0.52);
-        tmpAltCol.lerp(grooveColAmber, grooveStrengths[i] * 0.45);
+        tmpCol.lerp(grooveColEmerald, grooveStrengths[i] * 0.72);
+        tmpAltCol.lerp(grooveColAmber, grooveStrengths[i] * 0.62);
       }
       if (edgeRimDarken > 0) {
         const t = Math.min(1, rimT);
