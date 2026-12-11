@@ -155,32 +155,32 @@ export function createJewelryStudioEnv(renderer, mood = 'midnight', edition = 'e
     envScene.add(mesh);
   };
 
-  // Primary overhead warm champagne / rose-ivory softbox
-  addPanel(isAmber ? '#fff2e6' : '#fff4dc', isVendome ? 6.2 : 8.2, [0, 18, 6], [0, 0, 0], 14, 6.5);
+  // Primary overhead softbox (brighter studio illumination for luminous gold, rose gold & crystals!)
+  addPanel(isAmber ? '#fff5f4' : '#fff6e4', isVendome ? 7.2 : 9.6, [0, 18, 6], [0, 0, 0], 15, 7.0);
 
-  // Crisp left-front key strip light elevated slightly so crystal bevels blaze while centers stay richly saturated!
-  addPanel(isAmber ? '#fff6ee' : '#fffaf0', isVendome ? 6.8 : 9.2, [-14, 12, 13], [0, 0, 0], 4.2, 16);
+  // Crisp left-front key strip light
+  addPanel(isAmber ? '#fff8f8' : '#fffcf5', isVendome ? 7.8 : 10.6, [-14, 12, 13], [0, 0, 0], 4.6, 17);
 
-  // Right-front champagne / warm rose fill strip
-  addPanel(isAmber ? '#ffdcc4' : '#ffe2ad', isVendome ? 5.2 : 6.8, [15, 9, 12], [0, 0, 0], 4.0, 14);
+  // Right-front champagne / delicate blush-rose fill strip
+  addPanel(isAmber ? '#ffe4e0' : '#ffe6b8', isVendome ? 6.2 : 8.0, [15, 9, 12], [0, 0, 0], 4.4, 15);
 
   // Sculpted dark negative-fill velvet flags on BOTH front (+Z) and back (-Z):
   // Essential Cartier/VCA lightbox technique — gives 18K gold / rose-gold liquid sculptural contrast and
   // keeps dorsal watchmaker gears tack-sharp with zero blown-out reflection fog!
-  addPanel('#080604', 1.0, [-7, -2, 16], [0, 0, 0], 5.5, 16);
-  addPanel('#080604', 1.0, [8, 1, 15], [0, 0, 0], 5.5, 16);
-  addPanel('#080604', 1.0, [-6, -1, -16], [0, 0, 0], 6.0, 16);
-  addPanel('#080604', 1.0, [6.5, 1.5, -16], [0, 0, 0], 6.0, 16);
+  addPanel('#0a0706', 1.0, [-7, -2, 16], [0, 0, 0], 5.0, 15);
+  addPanel('#0a0706', 1.0, [8, 1, 15], [0, 0, 0], 5.0, 15);
+  addPanel('#0a0706', 1.0, [-6, -1, -16], [0, 0, 0], 5.2, 15);
+  addPanel('#0a0706', 1.0, [6.5, 1.5, -16], [0, 0, 0], 5.2, 15);
 
-  // Rear crisp flanking rim softboxes (sculpts dorsal watchmaker gears & crystal rims without flat glare!)
-  addPanel(isAmber ? '#fff1e0' : '#eefff7', isBacklit ? 13.5 : 6.8, [-15, 8, -14], [0, 0, 0], 4.4, 15);
-  addPanel(isAmber ? '#ffe4c4' : '#fff0cc', isBacklit ? 11.0 : 6.2, [15, 4, -14], [0, 0, 0], 4.4, 15);
+  // Rear crisp flanking rim softboxes (brighter sculpted illumination for dorsal watchmaker gears!)
+  addPanel(isAmber ? '#fff4f2' : '#f0fff8', isBacklit ? 14.5 : 8.4, [-15, 8, -14], [0, 0, 0], 4.8, 16);
+  addPanel(isAmber ? '#ffe8e2' : '#fff2d4', isBacklit ? 12.0 : 7.8, [15, 4, -14], [0, 0, 0], 4.8, 16);
 
-  // Subtle balanced rear soft studio panel (never overpowers dorsal watchmaker gears!)
-  addPanel(isAmber ? '#fff4e6' : '#f4fff9', isBacklit ? 6.5 : 1.35, [0, -1, -21], [0, 0, 0], 16, 14);
+  // Balanced rear soft studio panel (keeps dorsal horology bright & crisp without flat glare!)
+  addPanel(isAmber ? '#fff6f4' : '#f5fffa', isBacklit ? 7.5 : 2.1, [0, -1, -21], [0, 0, 0], 17, 15);
 
-  // Warm antique-gold / rose-gold floor bounce panel
-  addPanel(isAmber ? '#d98f6c' : '#c99a48', isVendome ? 2.6 : 2.2, [0, -17, 5], [0, 0, 0], 18, 14);
+  // Warm antique-gold / blush rose-gold floor bounce panel
+  addPanel(isAmber ? '#e0a5a0' : '#d4a654', isVendome ? 3.2 : 2.8, [0, -17, 5], [0, 0, 0], 18, 14);
 
   // High-HDR pinpoint diamond fire kickers (razor-sharp reflections on flat diamond facets!)
   const kickers = [
@@ -485,39 +485,43 @@ export function createJewelryMaterials() {
 export function applyMaterialEdition(mats, edition = 'emerald') {
   const isAmber = edition === 'amber';
 
-  // 18K Yellow Gold <-> 18K Champagne Rose Gold metalwork
-  mats.goldPolished.color.set(isAmber ? '#e8ae86' : '#dfae50');
-  mats.goldFiligree.color.set(isAmber ? '#de9e75' : '#d49e42');
-  mats.goldHorology.color.set(isAmber ? '#d49268' : '#ce973d');
-  mats.goldDarkRecess.color.set(isAmber ? '#241209' : '#181006');
+  // 18K Yellow Gold <-> 18K Parisian Blush Rose Gold (rich unmistakable rose-pink gold that contrasts starkly against golden-orange gems!)
+  mats.goldPolished.color.set(isAmber ? '#e8a8a0' : '#e6b85c');
+  mats.goldFiligree.color.set(isAmber ? '#dd9890' : '#dba74c');
+  mats.goldHorology.color.set(isAmber ? '#d48b82' : '#d6a046');
+  mats.goldDarkRecess.color.set(isAmber ? '#291213' : '#1b1308');
 
   // Deep translucent cabochon gemstones (eyes, abdomen drums, outer wing lunettes, hindwing arches)
+  // Ultra-glassy, high-saturation vivid golden-tangerine amber with crisp jewel depth (zero milky wash!)
   const applyDeep = (m) => {
-    m.color.set(isAmber ? '#f5a00a' : '#00c462');
-    m.attenuationColor.set(isAmber ? '#c25d00' : '#004020');
-    m.attenuationDistance = isAmber ? 0.32 : 0.24;
-    m.specularColor.set(isAmber ? '#fff6e0' : '#dcfff0');
-    m.emissive.set(isAmber ? '#6e3200' : '#00381b');
+    m.color.set(isAmber ? '#ff8a00' : '#00c462');
+    m.attenuationColor.set(isAmber ? '#e65500' : '#004020');
+    m.attenuationDistance = isAmber ? 0.36 : 0.26;
+    m.transmission = isAmber ? 0.80 : 0.86;
+    m.specularColor.set(isAmber ? '#fff6de' : '#dcfff0');
+    m.emissive.set(isAmber ? '#c84b00' : '#00381b');
   };
   applyDeep(mats.emeraldDeep);
   applyDeep(mats.emeraldWingDeep);
 
   // Pear-cut faceted swallowtail gemstone
-  mats.emeraldFaceted.color.set(isAmber ? '#f5a40e' : '#00c462');
-  mats.emeraldFaceted.attenuationColor.set(isAmber ? '#b85400' : '#004020');
-  mats.emeraldFaceted.attenuationDistance = isAmber ? 0.34 : 0.28;
-  mats.emeraldFaceted.specularColor.set(isAmber ? '#fff7e4' : '#dcfff0');
-  mats.emeraldFaceted.emissive.set(isAmber ? '#783800' : '#004020');
+  mats.emeraldFaceted.color.set(isAmber ? '#ff9000' : '#00c462');
+  mats.emeraldFaceted.attenuationColor.set(isAmber ? '#de4d00' : '#004020');
+  mats.emeraldFaceted.attenuationDistance = isAmber ? 0.38 : 0.30;
+  mats.emeraldFaceted.transmission = isAmber ? 0.82 : 0.86;
+  mats.emeraldFaceted.specularColor.set(isAmber ? '#fff8e4' : '#dcfff0');
+  mats.emeraldFaceted.emissive.set(isAmber ? '#d15000' : '#004020');
 
-  // Inner botanical translucent gradient petals (driven by dual baked vertex colors!)
-  mats.emeraldPale.attenuationColor.set(isAmber ? '#e89610' : '#007a3e');
-  mats.emeraldPale.attenuationDistance = isAmber ? 0.64 : 0.56;
-  mats.emeraldPale.specularColor.set(isAmber ? '#fff8e8' : '#ecfff6');
-  mats.emeraldPale.emissive.set(isAmber ? '#754200' : '#003018');
+  // Inner botanical translucent golden-honey citrine gradient petals (vivid yellow-orange separation from rose-pink gold!)
+  mats.emeraldPale.attenuationColor.set(isAmber ? '#ff9c00' : '#007a3e');
+  mats.emeraldPale.attenuationDistance = isAmber ? 0.72 : 0.58;
+  mats.emeraldPale.transmission = isAmber ? 0.80 : 0.85;
+  mats.emeraldPale.specularColor.set(isAmber ? '#fff9e6' : '#ecfff6');
+  mats.emeraldPale.emissive.set(isAmber ? '#bf6900' : '#003018');
 
-  // Frosted sparkling crystal arches crowning the hindwing gemstone border
-  mats.emeraldFrosted.color.set(isAmber ? '#fff2d4' : '#c6fce0');
-  mats.emeraldFrosted.attenuationColor.set(isAmber ? '#de9524' : '#139e59');
-  mats.emeraldFrosted.attenuationDistance = isAmber ? 0.64 : 0.58;
-  mats.emeraldFrosted.emissive.set(isAmber ? '#5e3406' : '#063620');
+  // Frosted sparkling pale champagne-ivory quartz arches (bright icy cream contrast above vivid orange bays!)
+  mats.emeraldFrosted.color.set(isAmber ? '#fff4dc' : '#c6fce0');
+  mats.emeraldFrosted.attenuationColor.set(isAmber ? '#e8a832' : '#139e59');
+  mats.emeraldFrosted.attenuationDistance = isAmber ? 0.70 : 0.58;
+  mats.emeraldFrosted.emissive.set(isAmber ? '#6b4514' : '#063620');
 }

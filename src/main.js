@@ -43,7 +43,7 @@ const initSize = getStageSize();
 renderer.setPixelRatio(isSoftwareRenderer ? 1 : Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(initSize.w, initSize.h);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.04;
+renderer.toneMappingExposure = 1.14;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.transmissionResolutionScale = isSoftwareRenderer ? 0.4 : 0.65;
 stage.appendChild(renderer.domElement);
@@ -80,15 +80,15 @@ scene.environment = getStudioEnv('midnight', 'emerald');
 
 // Real 3D Velvet-Gradient Studio Enclosure Dome (Opaque BackSide!)
 // CRITICAL: Three.js MeshPhysicalMaterial transmission samples the WebGL opaque scene behind the crystals!
-// Rendering a lush studio backdrop sphere inside WebGL means EVERY translucent emerald crystal physically
-// refracts the glowing velvet / sunlit ivory / backlit emerald studio light behind it!
+// Rendering a lush studio backdrop sphere inside WebGL means EVERY translucent crystal physically
+// refracts the glowing velvet / sunlit ivory / backlit studio light behind it!
 const studioBackdropMat = new THREE.ShaderMaterial({
   side: THREE.BackSide,
   depthWrite: false,
   uniforms: {
-    uCenterColor: { value: new THREE.Color('#143a2b') },
-    uMidColor: { value: new THREE.Color('#06120d') },
-    uEdgeColor: { value: new THREE.Color('#020504') },
+    uCenterColor: { value: new THREE.Color('#184a36') },
+    uMidColor: { value: new THREE.Color('#081b14') },
+    uEdgeColor: { value: new THREE.Color('#030907') },
     uCamDir: { value: new THREE.Vector3(0, 0, -1) },
   },
   vertexShader: /* glsl */ `
@@ -120,41 +120,41 @@ const studioBackdrop = new THREE.Mesh(new THREE.SphereGeometry(62, 32, 24), stud
 scene.add(studioBackdrop);
 
 // Ambient subtle luxury fill
-const ambientLight = new THREE.AmbientLight('#dfeee6', 0.22);
+const ambientLight = new THREE.AmbientLight('#dfeee6', 0.36);
 scene.add(ambientLight);
 
 // Primary Champagne-Ivory Key Light (front-top-left, defines sculpted 18K gold)
-const keyLight = new THREE.DirectionalLight('#fff4dc', 2.05);
+const keyLight = new THREE.DirectionalLight('#fff6e4', 2.35);
 keyLight.position.set(-6.5, 9.5, 10.5);
 scene.add(keyLight);
 
 // Crisp Cool-White Rim Light (rear-right, ignites filigree edges & crystal bevels)
-const rimLight = new THREE.DirectionalLight('#e8fff4', 1.25);
+const rimLight = new THREE.DirectionalLight('#e8fff4', 1.55);
 rimLight.position.set(8.5, 6.0, -9.0);
 scene.add(rimLight);
 
 // Warm Gold Side-Horology & Lower Fill Light (illuminates lateral watchmaker gears & underside cleanly!)
-const fillLight = new THREE.DirectionalLight('#ffe4ad', 1.15);
+const fillLight = new THREE.DirectionalLight('#ffe4ad', 1.35);
 fillLight.position.set(12.5, 1.5, 4.5);
 scene.add(fillLight);
 
-// Balanced Translucency Backlight placed far behind dorsal thorax so horology macro stays crisp with zero glare!
-const emeraldBacklight = new THREE.PointLight('#eefaf3', 2.8, 34, 1.6);
+// Balanced Translucency Backlight placed far behind dorsal thorax so horology macro stays bright & crisp!
+const emeraldBacklight = new THREE.PointLight('#eefaf3', 4.2, 36, 1.55);
 emeraldBacklight.position.set(0, -0.8, -10.8);
 scene.add(emeraldBacklight);
 
-// Soft Warm Back-Left Key Light (sculpts dorsal watchmaker gears & back wing filigree with rich gold contrast!)
-const backKeyLight = new THREE.DirectionalLight('#ffefd0', 0.85);
+// Soft Warm Back-Left Key Light (sculpts dorsal watchmaker gears & back wing filigree with rich luminous contrast!)
+const backKeyLight = new THREE.DirectionalLight('#fff3dc', 1.35);
 backKeyLight.position.set(-7.5, 7.5, -10.5);
 scene.add(backKeyLight);
 
 // Soft Warm Front-Left Jewelry Accent Spot
-const frontSparkleLight = new THREE.PointLight('#fff8eb', 6.2, 24, 1.6);
+const frontSparkleLight = new THREE.PointLight('#fff8eb', 7.2, 26, 1.55);
 frontSparkleLight.position.set(-4.5, 3.8, 7.6);
 scene.add(frontSparkleLight);
 
 // Slowly drifting specular sweep kicker light (makes diamond pavé shimmer continuously!)
-const sweepKickerLight = new THREE.PointLight('#ffffff', 6.2, 24, 1.6);
+const sweepKickerLight = new THREE.PointLight('#ffffff', 7.2, 26, 1.55);
 sweepKickerLight.position.set(4.5, 4.2, 7.2);
 scene.add(sweepKickerLight);
 
@@ -345,62 +345,62 @@ function setMood(moodKey) {
   });
 
   if (moodKey === 'midnight') {
-    renderer.toneMappingExposure = 1.02;
-    ambientLight.intensity = 0.22;
-    keyLight.intensity = 1.9;
-    rimLight.intensity = 1.2;
-    backKeyLight.intensity = 0.85;
-    emeraldBacklight.intensity = 2.8;
-    emeraldBacklight.color.set(isAmber ? '#fff2e2' : '#eefaf3');
-    bloomPass.strength = 0.15;
-    bloomPass.threshold = hasHalfFloatRT ? 3.15 : 0.94;
-    studioBackdropMat.uniforms.uCenterColor.value.set(isAmber ? '#3d200f' : '#123a2a');
-    studioBackdropMat.uniforms.uMidColor.value.set(isAmber ? '#150a04' : '#05120d');
-    studioBackdropMat.uniforms.uEdgeColor.value.set(isAmber ? '#050201' : '#020504');
-    haloPlaneMat.uniforms.uColor.value.set(isAmber ? '#7a3b12' : '#146442');
-    haloPlaneMat.uniforms.uOpacity.value = 0.18;
-    mats.emeraldDeep.emissiveIntensity = isAmber ? 0.18 : 0.22;
-    mats.emeraldWingDeep.emissiveIntensity = isAmber ? 0.18 : 0.22;
-    mats.emeraldPale.emissiveIntensity = isAmber ? 0.13 : 0.16;
-    mats.emeraldFaceted.emissiveIntensity = isAmber ? 0.24 : 0.28;
+    renderer.toneMappingExposure = isAmber ? 1.12 : 1.10;
+    ambientLight.intensity = 0.34;
+    keyLight.intensity = 2.25;
+    rimLight.intensity = 1.45;
+    backKeyLight.intensity = 1.25;
+    emeraldBacklight.intensity = 3.8;
+    emeraldBacklight.color.set(isAmber ? '#fff2ef' : '#eefaf3');
+    bloomPass.strength = 0.14;
+    bloomPass.threshold = hasHalfFloatRT ? 3.65 : 0.95;
+    studioBackdropMat.uniforms.uCenterColor.value.set(isAmber ? '#4a211d' : '#184a36');
+    studioBackdropMat.uniforms.uMidColor.value.set(isAmber ? '#1c0c0b' : '#081b14');
+    studioBackdropMat.uniforms.uEdgeColor.value.set(isAmber ? '#080303' : '#030907');
+    haloPlaneMat.uniforms.uColor.value.set(isAmber ? '#8c3b1e' : '#19754e');
+    haloPlaneMat.uniforms.uOpacity.value = 0.22;
+    mats.emeraldDeep.emissiveIntensity = isAmber ? 0.25 : 0.24;
+    mats.emeraldWingDeep.emissiveIntensity = isAmber ? 0.25 : 0.24;
+    mats.emeraldPale.emissiveIntensity = isAmber ? 0.18 : 0.18;
+    mats.emeraldFaceted.emissiveIntensity = isAmber ? 0.30 : 0.30;
   } else if (moodKey === 'vendome') {
-    renderer.toneMappingExposure = 0.98;
-    ambientLight.intensity = 0.36;
-    keyLight.intensity = 1.75;
-    rimLight.intensity = 0.95;
-    backKeyLight.intensity = 0.72;
-    emeraldBacklight.intensity = 1.6;
-    emeraldBacklight.color.set(isAmber ? '#fff5ea' : '#f5fcf8');
+    renderer.toneMappingExposure = 1.03;
+    ambientLight.intensity = 0.44;
+    keyLight.intensity = 1.95;
+    rimLight.intensity = 1.15;
+    backKeyLight.intensity = 0.95;
+    emeraldBacklight.intensity = 2.2;
+    emeraldBacklight.color.set(isAmber ? '#fff6f4' : '#f5fcf8');
     bloomPass.strength = 0.08;
-    bloomPass.threshold = hasHalfFloatRT ? 3.35 : 0.96;
-    studioBackdropMat.uniforms.uCenterColor.value.set('#faf6ee');
-    studioBackdropMat.uniforms.uMidColor.value.set('#efe8da');
-    studioBackdropMat.uniforms.uEdgeColor.value.set('#e2d8c5');
+    bloomPass.threshold = hasHalfFloatRT ? 3.8 : 0.96;
+    studioBackdropMat.uniforms.uCenterColor.value.set('#fbf8f2');
+    studioBackdropMat.uniforms.uMidColor.value.set('#f2ece0');
+    studioBackdropMat.uniforms.uEdgeColor.value.set('#e5dccb');
     haloPlaneMat.uniforms.uColor.value.set('#f5ead6');
     haloPlaneMat.uniforms.uOpacity.value = 0.02;
-    mats.emeraldDeep.emissiveIntensity = isAmber ? 0.10 : 0.14;
-    mats.emeraldWingDeep.emissiveIntensity = isAmber ? 0.10 : 0.14;
-    mats.emeraldPale.emissiveIntensity = isAmber ? 0.08 : 0.09;
-    mats.emeraldFaceted.emissiveIntensity = isAmber ? 0.16 : 0.20;
+    mats.emeraldDeep.emissiveIntensity = isAmber ? 0.14 : 0.14;
+    mats.emeraldWingDeep.emissiveIntensity = isAmber ? 0.14 : 0.14;
+    mats.emeraldPale.emissiveIntensity = isAmber ? 0.11 : 0.10;
+    mats.emeraldFaceted.emissiveIntensity = isAmber ? 0.20 : 0.20;
   } else if (moodKey === 'backlit') {
-    renderer.toneMappingExposure = 1.08;
-    ambientLight.intensity = 0.14;
-    keyLight.intensity = 1.25;
-    rimLight.intensity = 2.0;
-    backKeyLight.intensity = 0.95;
-    emeraldBacklight.intensity = 10.5;
-    emeraldBacklight.color.set(isAmber ? '#ffe2a8' : '#c4ffe0');
-    bloomPass.strength = 0.22;
-    bloomPass.threshold = hasHalfFloatRT ? 2.65 : 0.90;
-    studioBackdropMat.uniforms.uCenterColor.value.set(isAmber ? '#783808' : '#167a4e');
-    studioBackdropMat.uniforms.uMidColor.value.set(isAmber ? '#1e0b02' : '#052418');
-    studioBackdropMat.uniforms.uEdgeColor.value.set(isAmber ? '#050100' : '#010604');
-    haloPlaneMat.uniforms.uColor.value.set(isAmber ? '#b55610' : '#128f58');
+    renderer.toneMappingExposure = 1.16;
+    ambientLight.intensity = 0.22;
+    keyLight.intensity = 1.48;
+    rimLight.intensity = 2.15;
+    backKeyLight.intensity = 1.2;
+    emeraldBacklight.intensity = 11.0;
+    emeraldBacklight.color.set(isAmber ? '#ffe4b5' : '#c4ffe0');
+    bloomPass.strength = 0.20;
+    bloomPass.threshold = hasHalfFloatRT ? 3.1 : 0.92;
+    studioBackdropMat.uniforms.uCenterColor.value.set(isAmber ? '#8c3c12' : '#1b8a58');
+    studioBackdropMat.uniforms.uMidColor.value.set(isAmber ? '#290f08' : '#072c1e');
+    studioBackdropMat.uniforms.uEdgeColor.value.set(isAmber ? '#080302' : '#020906');
+    haloPlaneMat.uniforms.uColor.value.set(isAmber ? '#c96214' : '#16a364');
     haloPlaneMat.uniforms.uOpacity.value = 0.36;
-    mats.emeraldDeep.emissiveIntensity = isAmber ? 0.28 : 0.32;
-    mats.emeraldWingDeep.emissiveIntensity = isAmber ? 0.28 : 0.32;
-    mats.emeraldPale.emissiveIntensity = isAmber ? 0.22 : 0.24;
-    mats.emeraldFaceted.emissiveIntensity = isAmber ? 0.38 : 0.44;
+    mats.emeraldDeep.emissiveIntensity = isAmber ? 0.38 : 0.34;
+    mats.emeraldWingDeep.emissiveIntensity = isAmber ? 0.38 : 0.34;
+    mats.emeraldPale.emissiveIntensity = isAmber ? 0.28 : 0.26;
+    mats.emeraldFaceted.emissiveIntensity = isAmber ? 0.46 : 0.46;
   }
 }
 
@@ -429,10 +429,10 @@ function setEdition(editionKey) {
   if (specGem) specGem.textContent = isAmber ? '半透明金橙色宝石' : '半透明祖母绿水晶';
   if (camCrystal) camCrystal.textContent = isAmber ? '金晶微距' : '绿晶微距';
 
-  // Harmonize studio lights & refracted backdrop dome with the active edition
-  rimLight.color.set(isAmber ? '#fff0de' : '#e8fff4');
-  fillLight.color.set(isAmber ? '#ffcfb2' : '#ffe4ad');
-  ambientLight.color.set(isAmber ? '#f0dfd4' : '#dfeee6');
+  // Harmonize studio lights & refracted backdrop dome with the active edition (pearlescent rose-white for rose gold!)
+  rimLight.color.set(isAmber ? '#fff3f2' : '#e8fff4');
+  fillLight.color.set(isAmber ? '#ffe2de' : '#ffe4ad');
+  ambientLight.color.set(isAmber ? '#f5e6e4' : '#dfeee6');
   setMood(state.mood);
 }
 

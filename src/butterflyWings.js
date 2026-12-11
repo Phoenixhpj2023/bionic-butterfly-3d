@@ -49,9 +49,9 @@ function makeInnerPetalColorFn(pivotX, side, xMin = 0.65, xMax = 1.72) {
  * Rich luminous honey-amber at thorax root -> warm sunlit apricot-citrine -> creamy champagne-ivory tips!
  */
 function makeInnerPetalAmberColorFn(pivotX, side, xMin = 0.65, xMax = 1.72) {
-  const rootAmber = new THREE.Color('#e8940c');
-  const midCitrine = new THREE.Color('#f7ca56');
-  const tipChampagne = new THREE.Color('#fbf0d2');
+  const rootAmber = new THREE.Color('#ff9200');
+  const midCitrine = new THREE.Color('#ffd026');
+  const tipChampagne = new THREE.Color('#fff2ab');
   return (lx, _ly, rimT, outCol) => {
     const wx = Math.abs(lx) + pivotX;
     const u = Math.max(0, Math.min(1, (wx - xMin) / (xMax - xMin)));
@@ -60,7 +60,7 @@ function makeInnerPetalAmberColorFn(pivotX, side, xMin = 0.65, xMax = 1.72) {
     } else {
       outCol.copy(midCitrine).lerp(tipChampagne, (u - 0.44) / 0.56);
     }
-    const rimShade = 0.80 + 0.20 * Math.min(1, rimT * 1.45);
+    const rimShade = 0.84 + 0.16 * Math.min(1, rimT * 1.45);
     outCol.multiplyScalar(rimShade);
   };
 }
@@ -75,12 +75,12 @@ function paleCellColorFn(_lx, _ly, rimT, outCol) {
 }
 
 /**
- * Soft pale champagne-apricot gradient for cells #1 & #15 in the 18K Rose Gold & Amber Edition.
+ * Soft sunlit golden-champagne gradient for cells #1 & #15 in the 18K Rose Gold & Amber Edition.
  */
 function paleCellAmberColorFn(_lx, _ly, rimT, outCol) {
-  const rimCol = new THREE.Color('#e09318');
-  const coreCol = new THREE.Color('#fcf0cf');
-  outCol.copy(rimCol).lerp(coreCol, Math.pow(Math.min(1, rimT), 0.68));
+  const rimCol = new THREE.Color('#ff9c08');
+  const coreCol = new THREE.Color('#fff1b8');
+  outCol.copy(rimCol).lerp(coreCol, Math.pow(Math.min(1, rimT), 0.65));
 }
 
 /**

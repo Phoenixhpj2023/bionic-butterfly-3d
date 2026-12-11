@@ -35,15 +35,15 @@ body.mood-backlit {
 }
 
 body.edition-amber {
-  --gold-hairline: rgba(232, 174, 146, 0.30);
-  --gold-accent: #efb495;
-  --gold-soft: rgba(238, 180, 148, 0.78);
-  --glass-bg: rgba(18, 9, 5, 0.58);
-  --glass-bg-hover: rgba(38, 18, 10, 0.80);
-  --glass-border: rgba(232, 174, 146, 0.24);
-  --glass-active-bg: rgba(232, 168, 132, 0.18);
-  --glass-active-border: rgba(240, 182, 150, 0.72);
-  --bg-radial: radial-gradient(circle at 50% 44%, #2d170b 0%, #120804 46%, #050201 100%);
+  --gold-hairline: rgba(242, 192, 184, 0.32);
+  --gold-accent: #f4c4bc;
+  --gold-soft: rgba(242, 194, 186, 0.80);
+  --glass-bg: rgba(22, 10, 10, 0.56);
+  --glass-bg-hover: rgba(46, 20, 18, 0.78);
+  --glass-border: rgba(242, 192, 184, 0.25);
+  --glass-active-bg: rgba(242, 192, 184, 0.18);
+  --glass-active-border: rgba(246, 200, 192, 0.74);
+  --bg-radial: radial-gradient(circle at 50% 44%, #401c19 0%, #180a09 46%, #070303 100%);
 }
 
 body.edition-amber.mood-vendome {

@@ -720,10 +720,10 @@ export function createSculptedCabochonCrystal(
         tmpCol.r *= Math.max(0.12, 1.0 - rimK * 0.92);
         tmpCol.g *= Math.max(0.28, 1.0 - rimK * 0.50);
         tmpCol.b *= Math.max(0.24, 1.0 - rimK * 0.58);
-        // True Beer-Lambert Sunlit Golden-Amber rim absorption (deep rich honey-amber rim!)
-        tmpAltCol.r *= Math.max(0.60, 1.0 - rimK * 0.36);
-        tmpAltCol.g *= Math.max(0.28, 1.0 - rimK * 0.70);
-        tmpAltCol.b *= Math.max(0.02, 1.0 - rimK * 0.98);
+        // True Beer-Lambert Vivid Golden-Orange Amber rim absorption (fiery deep tangerine rim, zero muddiness!)
+        tmpAltCol.r *= Math.max(0.74, 1.0 - rimK * 0.22);
+        tmpAltCol.g *= Math.max(0.30, 1.0 - rimK * 0.66);
+        tmpAltCol.b *= Math.max(0.0, 1.0 - rimK * 1.0);
       }
       colors[i * 3] = tmpCol.r;
       colors[i * 3 + 1] = tmpCol.g;
