@@ -5,8 +5,8 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
-import { createJewelryMaterials, createJewelryStudioEnv } from './materials.js';
-import { createBrilliantDiamondGeometry } from './geometryHelpers.js';
+import { applyMaterialEdition, createJewelryMaterials, createJewelryStudioEnv } from './materials.js';
+import { applyEditionVertexColors, createBrilliantDiamondGeometry } from './geometryHelpers.js';
 import { buildButterflyBody } from './butterflyBody.js';
 import { buildButterflyWings } from './butterflyWings.js';
 import { createDiamondSparkleSystem, createLuxuryBokehDust } from './sparkleSystem.js';
@@ -67,14 +67,16 @@ controls.update();
 // 2. BESPOKE STUDIO HDRI ENVIRONMENT MAPS (LAZY-BAKED) & LUXURY LIGHTING RIG
 // =========================================================================
 const studioEnvs = {};
-function getStudioEnv(mood) {
-  if (!studioEnvs[mood]) {
-    studioEnvs[mood] = createJewelryStudioEnv(renderer, mood);
+function getStudioEnv(mood, edition = 'emerald') {
+  const key = `${edition}_${mood}`;
+  if (!studioEnvs[key]) {
+    studioEnvs[key] = createJewelryStudioEnv(renderer, mood, edition);
   }
-  return studioEnvs[mood];
+  return studioEnvs[key];
 }
 const VALID_MOODS = new Set(['midnight', 'vendome', 'backlit']);
-scene.environment = getStudioEnv('midnight');
+const VALID_EDITIONS = new Set(['emerald', 'amber']);
+scene.environment = getStudioEnv('midnight', 'emerald');
 
 // Real 3D Velvet-Gradient Studio Enclosure Dome (Opaque BackSide!)
 // CRITICAL: Three.js MeshPhysicalMaterial transmission samples the WebGL opaque scene behind the crystals!
@@ -242,6 +244,7 @@ composer.addPass(new OutputPass());
 // 5. STATE, CAMERA PRESETS & MOOD SWITCHING
 // =========================================================================
 const state = {
+  edition: 'emerald',
   mood: 'midnight',
   view: 'hero',
   flutterEnabled: true,
@@ -331,7 +334,8 @@ function setCameraView(viewKey, instant = false) {
 function setMood(moodKey) {
   if (!VALID_MOODS.has(moodKey)) return;
   state.mood = moodKey;
-  scene.environment = getStudioEnv(moodKey);
+  const isAmber = state.edition === 'amber';
+  scene.environment = getStudioEnv(moodKey, state.edition);
 
   document.body.classList.remove('mood-midnight', 'mood-vendome', 'mood-backlit');
   document.body.classList.add(`mood-${moodKey}`);
@@ -347,18 +351,18 @@ function setMood(moodKey) {
     rimLight.intensity = 1.2;
     backKeyLight.intensity = 0.85;
     emeraldBacklight.intensity = 2.8;
-    emeraldBacklight.color.set('#eefaf3');
+    emeraldBacklight.color.set(isAmber ? '#fff2e2' : '#eefaf3');
     bloomPass.strength = 0.15;
     bloomPass.threshold = hasHalfFloatRT ? 3.15 : 0.94;
-    studioBackdropMat.uniforms.uCenterColor.value.set('#123a2a');
-    studioBackdropMat.uniforms.uMidColor.value.set('#05120d');
-    studioBackdropMat.uniforms.uEdgeColor.value.set('#020504');
-    haloPlaneMat.uniforms.uColor.value.set('#146442');
+    studioBackdropMat.uniforms.uCenterColor.value.set(isAmber ? '#3d200f' : '#123a2a');
+    studioBackdropMat.uniforms.uMidColor.value.set(isAmber ? '#150a04' : '#05120d');
+    studioBackdropMat.uniforms.uEdgeColor.value.set(isAmber ? '#050201' : '#020504');
+    haloPlaneMat.uniforms.uColor.value.set(isAmber ? '#7a3b12' : '#146442');
     haloPlaneMat.uniforms.uOpacity.value = 0.18;
-    mats.emeraldDeep.emissiveIntensity = 0.22;
-    mats.emeraldWingDeep.emissiveIntensity = 0.22;
-    mats.emeraldPale.emissiveIntensity = 0.16;
-    mats.emeraldFaceted.emissiveIntensity = 0.28;
+    mats.emeraldDeep.emissiveIntensity = isAmber ? 0.18 : 0.22;
+    mats.emeraldWingDeep.emissiveIntensity = isAmber ? 0.18 : 0.22;
+    mats.emeraldPale.emissiveIntensity = isAmber ? 0.13 : 0.16;
+    mats.emeraldFaceted.emissiveIntensity = isAmber ? 0.24 : 0.28;
   } else if (moodKey === 'vendome') {
     renderer.toneMappingExposure = 0.98;
     ambientLight.intensity = 0.36;
@@ -366,7 +370,7 @@ function setMood(moodKey) {
     rimLight.intensity = 0.95;
     backKeyLight.intensity = 0.72;
     emeraldBacklight.intensity = 1.6;
-    emeraldBacklight.color.set('#f5fcf8');
+    emeraldBacklight.color.set(isAmber ? '#fff5ea' : '#f5fcf8');
     bloomPass.strength = 0.08;
     bloomPass.threshold = hasHalfFloatRT ? 3.35 : 0.96;
     studioBackdropMat.uniforms.uCenterColor.value.set('#faf6ee');
@@ -374,10 +378,10 @@ function setMood(moodKey) {
     studioBackdropMat.uniforms.uEdgeColor.value.set('#e2d8c5');
     haloPlaneMat.uniforms.uColor.value.set('#f5ead6');
     haloPlaneMat.uniforms.uOpacity.value = 0.02;
-    mats.emeraldDeep.emissiveIntensity = 0.14;
-    mats.emeraldWingDeep.emissiveIntensity = 0.14;
-    mats.emeraldPale.emissiveIntensity = 0.09;
-    mats.emeraldFaceted.emissiveIntensity = 0.20;
+    mats.emeraldDeep.emissiveIntensity = isAmber ? 0.10 : 0.14;
+    mats.emeraldWingDeep.emissiveIntensity = isAmber ? 0.10 : 0.14;
+    mats.emeraldPale.emissiveIntensity = isAmber ? 0.08 : 0.09;
+    mats.emeraldFaceted.emissiveIntensity = isAmber ? 0.16 : 0.20;
   } else if (moodKey === 'backlit') {
     renderer.toneMappingExposure = 1.08;
     ambientLight.intensity = 0.14;
@@ -385,19 +389,51 @@ function setMood(moodKey) {
     rimLight.intensity = 2.0;
     backKeyLight.intensity = 0.95;
     emeraldBacklight.intensity = 10.5;
-    emeraldBacklight.color.set('#c4ffe0');
+    emeraldBacklight.color.set(isAmber ? '#ffe2a8' : '#c4ffe0');
     bloomPass.strength = 0.22;
     bloomPass.threshold = hasHalfFloatRT ? 2.65 : 0.90;
-    studioBackdropMat.uniforms.uCenterColor.value.set('#167a4e');
-    studioBackdropMat.uniforms.uMidColor.value.set('#052418');
-    studioBackdropMat.uniforms.uEdgeColor.value.set('#010604');
-    haloPlaneMat.uniforms.uColor.value.set('#128f58');
+    studioBackdropMat.uniforms.uCenterColor.value.set(isAmber ? '#783808' : '#167a4e');
+    studioBackdropMat.uniforms.uMidColor.value.set(isAmber ? '#1e0b02' : '#052418');
+    studioBackdropMat.uniforms.uEdgeColor.value.set(isAmber ? '#050100' : '#010604');
+    haloPlaneMat.uniforms.uColor.value.set(isAmber ? '#b55610' : '#128f58');
     haloPlaneMat.uniforms.uOpacity.value = 0.36;
-    mats.emeraldDeep.emissiveIntensity = 0.32;
-    mats.emeraldWingDeep.emissiveIntensity = 0.32;
-    mats.emeraldPale.emissiveIntensity = 0.24;
-    mats.emeraldFaceted.emissiveIntensity = 0.44;
+    mats.emeraldDeep.emissiveIntensity = isAmber ? 0.28 : 0.32;
+    mats.emeraldWingDeep.emissiveIntensity = isAmber ? 0.28 : 0.32;
+    mats.emeraldPale.emissiveIntensity = isAmber ? 0.22 : 0.24;
+    mats.emeraldFaceted.emissiveIntensity = isAmber ? 0.38 : 0.44;
   }
+}
+
+function setEdition(editionKey) {
+  if (!VALID_EDITIONS.has(editionKey)) return;
+  state.edition = editionKey;
+  const isAmber = editionKey === 'amber';
+
+  applyMaterialEdition(mats, editionKey);
+  applyEditionVertexColors(butterflyRoot, editionKey);
+  sparkleSystem.setEdition(editionKey);
+  bokehDust.setEdition(editionKey);
+
+  document.body.classList.toggle('edition-amber', isAmber);
+  document.querySelectorAll('.edition-btn').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.edition === editionKey);
+  });
+
+  // Update Parisian editorial title, material specification strip & macro label
+  const titleFr = document.getElementById('edition-title-fr');
+  const specMetal = document.getElementById('spec-metal');
+  const specGem = document.getElementById('spec-gem');
+  const camCrystal = document.getElementById('cam-crystal');
+  if (titleFr) titleFr.textContent = isAmber ? 'L’Ambre Mécanique' : 'L’Émeraude Mécanique';
+  if (specMetal) specMetal.textContent = isAmber ? '18K 玫瑰金花丝' : '18K 黄金花丝';
+  if (specGem) specGem.textContent = isAmber ? '半透明金橙色宝石' : '半透明祖母绿水晶';
+  if (camCrystal) camCrystal.textContent = isAmber ? '金晶微距' : '绿晶微距';
+
+  // Harmonize studio lights & refracted backdrop dome with the active edition
+  rimLight.color.set(isAmber ? '#fff0de' : '#e8fff4');
+  fillLight.color.set(isAmber ? '#ffcfb2' : '#ffe4ad');
+  ambientLight.color.set(isAmber ? '#f0dfd4' : '#dfeee6');
+  setMood(state.mood);
 }
 
 // =========================================================================
@@ -423,6 +459,10 @@ document.querySelectorAll('.cam-btn').forEach((btn) => {
 
 document.querySelectorAll('.rail-btn').forEach((btn) => {
   btn.addEventListener('click', () => setMood(btn.dataset.mood));
+});
+
+document.querySelectorAll('.edition-btn').forEach((btn) => {
+  btn.addEventListener('click', () => setEdition(btn.dataset.edition));
 });
 
 btnFlutter.addEventListener('click', () => {
@@ -465,6 +505,7 @@ let renderOnceFn = null;
 window.__butterflyApp = {
   setCameraView,
   setMood,
+  setEdition,
   state,
   renderNow: () => renderOnceFn && renderOnceFn(),
 };
@@ -477,11 +518,13 @@ let lastTimestamp = performance.now();
 let currentForeSweep = 0.24;
 let currentHindSweep = 0.20;
 
-// Optional URL query params (?view=front&mood=vendome) for instant editorial framing
+// Optional URL query params (?edition=amber&view=front&mood=vendome) for instant editorial framing
 try {
   const urlParams = new URLSearchParams(window.location.search);
+  const initEdition = urlParams.get('edition');
   const initMood = urlParams.get('mood');
   const initView = urlParams.get('view');
+  if (initEdition && VALID_EDITIONS.has(initEdition)) setEdition(initEdition);
   if (initMood && VALID_MOODS.has(initMood)) setMood(initMood);
   if (initView && CAMERA_VIEWS[initView]) {
     setCameraView(initView, true);

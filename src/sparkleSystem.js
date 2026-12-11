@@ -50,6 +50,7 @@ const sparkleVertexShader = /* glsl */ `
 
 const sparkleFragmentShader = /* glsl */ `
   uniform float uTime;
+  uniform vec3 uGemTintColor;
   varying float vTwinkle;
   varying float vPhase;
   varying float vTint;
@@ -92,16 +93,16 @@ const sparkleFragmentShader = /* glsl */ `
     );
     vec3 diamondCol = mix(pureCore, prismRay, smoothstep(0.08, 0.55, r));
 
-    // Luminous emerald-champagne crystal glint for emerald highlights
-    vec3 emeraldCol = mix(vec3(0.95, 1.0, 0.96), vec3(0.28, 0.98, 0.62), smoothstep(0.06, 0.48, r));
-    vec3 col = mix(diamondCol, emeraldCol, vTint);
+    // Luminous edition-matched gemstone highlight glint (emerald-champagne or fiery amber-gold!)
+    vec3 gemCol = mix(vec3(0.98, 0.99, 0.96), uGemTintColor, smoothstep(0.06, 0.48, r));
+    vec3 col = mix(diamondCol, gemCol, vTint);
 
     gl_FragColor = vec4(col * lum, clamp(lum, 0.0, 1.0));
   }
 `;
 
 /**
- * Attaches view-dependent optical anamorphic diamond & emerald starburst glints inside each
+ * Attaches view-dependent optical anamorphic diamond & gemstone starburst glints inside each
  * butterfly sub-assembly so sparkles stay locked to every gem during graceful wing motion!
  */
 export function createDiamondSparkleSystem(bindings, renderer) {
@@ -145,6 +146,7 @@ export function createDiamondSparkleSystem(bindings, renderer) {
         uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
         uGlobalGain: { value: 1.0 },
         uCameraWorldPos: { value: new THREE.Vector3(0, 0, 15) },
+        uGemTintColor: { value: new THREE.Color(0.28, 0.98, 0.62) },
       },
       transparent: true,
       depthWrite: false,
@@ -174,23 +176,40 @@ export function createDiamondSparkleSystem(bindings, renderer) {
     setVisible(visible) {
       for (const m of meshes) m.visible = visible;
     },
+    setEdition(edition) {
+      const isAmber = edition === 'amber';
+      for (let i = 0; i < materials.length; i++) {
+        materials[i].uniforms.uGemTintColor.value.setRGB(
+          isAmber ? 1.0 : 0.28,
+          isAmber ? 0.66 : 0.98,
+          isAmber ? 0.20 : 0.62
+        );
+      }
+    },
   };
 }
 
 /**
- * Creates creamy cinematic champagne-gold & emerald lens bokeh motes floating softly in the dark velvet void.
+ * Creates creamy cinematic champagne-gold & gemstone lens bokeh motes floating softly in the dark velvet void.
  */
 export function createLuxuryBokehDust(count = 120, renderer) {
   const positions = new Float32Array(count * 3);
   const scales = new Float32Array(count);
   const phases = new Float32Array(count);
-  const colors = new Float32Array(count * 3);
+  const emeraldColors = new Float32Array(count * 3);
+  const amberColors = new Float32Array(count * 3);
 
-  const goldPalette = [
+  const emeraldPalette = [
     new THREE.Color('#ffe8b5'),
     new THREE.Color('#f2cb74'),
     new THREE.Color('#fff9eb'),
     new THREE.Color('#47f09a'),
+  ];
+  const amberPalette = [
+    new THREE.Color('#ffd8c0'),
+    new THREE.Color('#f5a25b'),
+    new THREE.Color('#fff5e6'),
+    new THREE.Color('#ff8a1f'),
   ];
 
   let seed = 4219;
@@ -210,17 +229,23 @@ export function createLuxuryBokehDust(count = 120, renderer) {
     scales[i] = 0.35 + rand() * 1.15;
     phases[i] = rand() * Math.PI * 2;
 
-    const c = goldPalette[Math.floor(rand() * goldPalette.length)];
-    colors[i * 3] = c.r;
-    colors[i * 3 + 1] = c.g;
-    colors[i * 3 + 2] = c.b;
+    const palIdx = Math.floor(rand() * emeraldPalette.length);
+    const ce = emeraldPalette[palIdx];
+    const ca = amberPalette[palIdx];
+    emeraldColors[i * 3] = ce.r;
+    emeraldColors[i * 3 + 1] = ce.g;
+    emeraldColors[i * 3 + 2] = ce.b;
+    amberColors[i * 3] = ca.r;
+    amberColors[i * 3 + 1] = ca.g;
+    amberColors[i * 3 + 2] = ca.b;
   }
 
+  const activeColors = new Float32Array(emeraldColors);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('aScale', new THREE.BufferAttribute(scales, 1));
   geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
-  geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('aColor', new THREE.BufferAttribute(activeColors, 3));
 
   const mat = new THREE.ShaderMaterial({
     vertexShader: /* glsl */ `
@@ -283,6 +308,11 @@ export function createLuxuryBokehDust(count = 120, renderer) {
       mat.uniforms.uTime.value = time;
       mat.uniforms.uPixelRatio.value = Math.min(renderer.getPixelRatio(), 2);
       mat.uniforms.uOpacity.value = opacity;
+    },
+    setEdition(edition) {
+      const attr = geo.attributes.aColor;
+      attr.array.set(edition === 'amber' ? amberColors : emeraldColors);
+      attr.needsUpdate = true;
     },
   };
 }

@@ -16,15 +16,15 @@
     <div class="maison-brand">
       <span class="maison-subtitle">HAUTE JOAILLERIE AUTOMATE · PIÈCE UNIQUE</span>
       <h1 class="maison-title">
-        <span class="title-fr">L’Émeraude Mécanique</span>
+        <span class="title-fr" id="edition-title-fr">L’Émeraude Mécanique</span>
         <span class="title-divider" aria-hidden="true"></span>
         <span class="title-zh">仿生机械蝴蝶</span>
       </h1>
     </div>
     <div class="maison-specs" aria-label="材质工艺规格">
-      <span class="spec-item">18K 黄金花丝</span>
+      <span class="spec-item" id="spec-metal">18K 黄金花丝</span>
       <span class="spec-dot" aria-hidden="true">·</span>
-      <span class="spec-item">半透明祖母绿水晶</span>
+      <span class="spec-item" id="spec-gem">半透明祖母绿水晶</span>
       <span class="spec-dot" aria-hidden="true">·</span>
       <span class="spec-item">密镶明亮式钻石</span>
       <span class="spec-dot" aria-hidden="true">·</span>
@@ -32,14 +32,30 @@
     </div>
   </header>
 
-  <!-- Right-side subtle atelier mood switcher -->
-  <aside class="atelier-rail" aria-label="影棚灯光与动态控制">
+  <!-- Right-side subtle atelier edition & mood switcher -->
+  <aside class="atelier-rail" aria-label="典藏配色、影棚灯光与动态控制">
+    <div class="rail-group">
+      <span class="rail-label">典藏配色</span>
+      <div class="rail-buttons" role="radiogroup" aria-label="珠宝材质版本">
+        <button id="edition-emerald" class="edition-btn is-active" data-edition="emerald" title="18K黄金 · 祖母绿水晶版">
+          <span class="edition-swatch swatch-emerald" aria-hidden="true"></span>
+          <span>祖母绿 · 黄金</span>
+        </button>
+        <button id="edition-amber" class="edition-btn" data-edition="amber" title="18K玫瑰金 · 金橙色宝石版">
+          <span class="edition-swatch swatch-amber" aria-hidden="true"></span>
+          <span>金橙晶 · 玫瑰金</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="rail-divider" aria-hidden="true"></div>
+
     <div class="rail-group">
       <span class="rail-label">光影氛围</span>
       <div class="rail-buttons" role="radiogroup" aria-label="影棚灯光模式">
         <button id="mood-midnight" class="rail-btn is-active" data-mood="midnight" title="午夜丝绒大片光影">午夜丝绒</button>
         <button id="mood-vendome" class="rail-btn" data-mood="vendome" title="芳登广场香槟金沙龙">香槟沙龙</button>
-        <button id="mood-backlit" class="rail-btn" data-mood="backlit" title="透晶祖母绿逆光">透晶逆光</button>
+        <button id="mood-backlit" class="rail-btn" data-mood="backlit" title="透晶宝石逆光">透晶逆光</button>
       </div>
     </div>
 

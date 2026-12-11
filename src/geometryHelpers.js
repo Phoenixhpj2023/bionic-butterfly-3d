@@ -32,6 +32,8 @@ export function mergeStaticMeshesByMaterial(rootGroup) {
   for (const [mat, meshes] of buckets.entries()) {
     if (meshes.length < 2) continue;
     const needsColor = Boolean(mat && mat.vertexColors) || meshes.some((m) => m.geometry && m.geometry.attributes.color);
+    const hasDualPalettes =
+      needsColor && meshes.some((m) => m.geometry && m.geometry.attributes.colorEmerald && m.geometry.attributes.colorAmber);
     const geos = [];
     for (const m of meshes) {
       if (!m.geometry || !m.geometry.attributes.position) continue;
@@ -49,8 +51,22 @@ export function mergeStaticMeshesByMaterial(rootGroup) {
         white.fill(1.0);
         g.setAttribute('color', new THREE.BufferAttribute(white, 3));
       }
+      if (hasDualPalettes) {
+        if (!g.attributes.colorEmerald) {
+          g.setAttribute('colorEmerald', new THREE.BufferAttribute(new Float32Array(g.attributes.color.array), 3));
+        }
+        if (!g.attributes.colorAmber) {
+          g.setAttribute('colorAmber', new THREE.BufferAttribute(new Float32Array(g.attributes.color.array), 3));
+        }
+      }
       for (const attrName of Object.keys(g.attributes)) {
-        if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv' && !(needsColor && attrName === 'color')) {
+        const keep =
+          attrName === 'position' ||
+          attrName === 'normal' ||
+          attrName === 'uv' ||
+          (needsColor && attrName === 'color') ||
+          (hasDualPalettes && (attrName === 'colorEmerald' || attrName === 'colorAmber'));
+        if (!keep) {
           g.deleteAttribute(attrName);
         }
       }
@@ -70,6 +86,23 @@ export function mergeStaticMeshesByMaterial(rootGroup) {
       for (const g of geos) g.dispose();
     }
   }
+}
+
+/**
+ * Instantly switches baked per-vertex crystal color palettes (emerald <-> amber)
+ * across all sculpted wing meshes with zero geometry rebuild.
+ */
+export function applyEditionVertexColors(rootGroup, edition = 'emerald') {
+  const srcAttrName = edition === 'amber' ? 'colorAmber' : 'colorEmerald';
+  rootGroup.traverse((obj) => {
+    if (!obj.isMesh || !obj.geometry) return;
+    const dst = obj.geometry.attributes.color;
+    const src = obj.geometry.attributes[srcAttrName];
+    if (dst && src && dst.array.length === src.array.length) {
+      dst.array.set(src.array);
+      dst.needsUpdate = true;
+    }
+  });
 }
 
 /**
@@ -437,6 +470,7 @@ export function createSculptedCabochonCrystal(
     addBezel = true,
     zOffset = 0,
     colorFn = null,
+    altColorFn = null,
     botanicalGrooves = null,
     edgeRimDarken = 0.0,
   } = {}
@@ -622,8 +656,12 @@ export function createSculptedCabochonCrystal(
   const uvs = new Float32Array(totalVerts * 2);
   const useColors = Boolean(colorFn) || edgeRimDarken > 0;
   const colors = useColors ? new Float32Array(totalVerts * 3) : null;
+  const colorsEmerald = useColors ? new Float32Array(totalVerts * 3) : null;
+  const colorsAmber = useColors ? new Float32Array(totalVerts * 3) : null;
   const tmpCol = new THREE.Color();
-  const grooveCol = new THREE.Color('#065c2d');
+  const tmpAltCol = new THREE.Color();
+  const grooveColEmerald = new THREE.Color('#065c2d');
+  const grooveColAmber = new THREE.Color('#cc6600');
 
   // Compute bounding box for clean planar UV projection
   let minX = 999, maxX = -999, minY = 999, maxY = -999;
@@ -660,21 +698,32 @@ export function createSculptedCabochonCrystal(
     uvs[bi * 2 + 1] = v;
 
     if (colors) {
+      const rimT = dists[i] / dMax;
       if (colorFn) {
-        colorFn(x, y, dists[i] / dMax, tmpCol);
+        colorFn(x, y, rimT, tmpCol);
       } else {
         tmpCol.setRGB(1, 1, 1);
       }
+      if (altColorFn) {
+        altColorFn(x, y, rimT, tmpAltCol);
+      } else {
+        tmpAltCol.setRGB(1, 1, 1);
+      }
       if (grooveStrengths[i] > 0.01) {
-        tmpCol.lerp(grooveCol, grooveStrengths[i] * 0.52);
+        tmpCol.lerp(grooveColEmerald, grooveStrengths[i] * 0.52);
+        tmpAltCol.lerp(grooveColAmber, grooveStrengths[i] * 0.45);
       }
       if (edgeRimDarken > 0) {
-        const t = Math.min(1, dists[i] / dMax);
+        const t = Math.min(1, rimT);
         const rimK = edgeRimDarken * Math.pow(1.0 - t, 1.75);
         // True Beer-Lambert Colombian emerald rim absorption (deepens red faster than emerald-blue-green!)
         tmpCol.r *= Math.max(0.12, 1.0 - rimK * 0.92);
         tmpCol.g *= Math.max(0.28, 1.0 - rimK * 0.50);
         tmpCol.b *= Math.max(0.24, 1.0 - rimK * 0.58);
+        // True Beer-Lambert Sunlit Golden-Amber rim absorption (deep rich honey-amber rim!)
+        tmpAltCol.r *= Math.max(0.60, 1.0 - rimK * 0.36);
+        tmpAltCol.g *= Math.max(0.28, 1.0 - rimK * 0.70);
+        tmpAltCol.b *= Math.max(0.02, 1.0 - rimK * 0.98);
       }
       colors[i * 3] = tmpCol.r;
       colors[i * 3 + 1] = tmpCol.g;
@@ -682,6 +731,20 @@ export function createSculptedCabochonCrystal(
       colors[bi * 3] = tmpCol.r;
       colors[bi * 3 + 1] = tmpCol.g;
       colors[bi * 3 + 2] = tmpCol.b;
+
+      colorsEmerald[i * 3] = tmpCol.r;
+      colorsEmerald[i * 3 + 1] = tmpCol.g;
+      colorsEmerald[i * 3 + 2] = tmpCol.b;
+      colorsEmerald[bi * 3] = tmpCol.r;
+      colorsEmerald[bi * 3 + 1] = tmpCol.g;
+      colorsEmerald[bi * 3 + 2] = tmpCol.b;
+
+      colorsAmber[i * 3] = tmpAltCol.r;
+      colorsAmber[i * 3 + 1] = tmpAltCol.g;
+      colorsAmber[i * 3 + 2] = tmpAltCol.b;
+      colorsAmber[bi * 3] = tmpAltCol.r;
+      colorsAmber[bi * 3 + 1] = tmpAltCol.g;
+      colorsAmber[bi * 3 + 2] = tmpAltCol.b;
     }
   }
 
@@ -698,7 +761,11 @@ export function createSculptedCabochonCrystal(
   geo.setIndex(indices);
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  if (colors) geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  if (colors) {
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('colorEmerald', new THREE.BufferAttribute(colorsEmerald, 3));
+    geo.setAttribute('colorAmber', new THREE.BufferAttribute(colorsAmber, 3));
+  }
   geo.computeVertexNormals();
 
   const crystalMesh = new THREE.Mesh(geo, crystalMat);

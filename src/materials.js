@@ -110,7 +110,7 @@ function createBrushedRoughnessTexture(size = 128) {
  * with crisp dark negative-fill reflectors (critical for liquid 18K gold & diamond facet contrast!)
  * paired with intense champagne softboxes and pinpoint HDR diamond sparkle kickers.
  */
-export function createJewelryStudioEnv(renderer, mood = 'midnight') {
+export function createJewelryStudioEnv(renderer, mood = 'midnight', edition = 'emerald') {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
 
@@ -118,11 +118,17 @@ export function createJewelryStudioEnv(renderer, mood = 'midnight') {
 
   const isVendome = mood === 'vendome';
   const isBacklit = mood === 'backlit';
+  const isAmber = edition === 'amber';
 
   // Deep high-contrast studio enclosure (negative fill gives gold & diamonds sculpted dark-vs-light contrast!)
   const shellGeo = new THREE.SphereGeometry(32, 28, 20);
+  const shellColor = isVendome
+    ? isAmber ? '#18100c' : '#14100b'
+    : isBacklit
+      ? isAmber ? '#140803' : '#020d08'
+      : isAmber ? '#110905' : '#040c09';
   const shellMat = new THREE.MeshBasicMaterial({
-    color: isVendome ? new THREE.Color('#14100b') : isBacklit ? new THREE.Color('#020d08') : new THREE.Color('#040c09'),
+    color: new THREE.Color(shellColor),
     side: THREE.BackSide,
   });
   envScene.add(new THREE.Mesh(shellGeo, shellMat));
@@ -149,17 +155,17 @@ export function createJewelryStudioEnv(renderer, mood = 'midnight') {
     envScene.add(mesh);
   };
 
-  // Primary overhead warm champagne softbox
-  addPanel('#fff4dc', isVendome ? 6.2 : 8.2, [0, 18, 6], [0, 0, 0], 14, 6.5);
+  // Primary overhead warm champagne / rose-ivory softbox
+  addPanel(isAmber ? '#fff2e6' : '#fff4dc', isVendome ? 6.2 : 8.2, [0, 18, 6], [0, 0, 0], 14, 6.5);
 
-  // Crisp left-front key strip light elevated slightly so crystal bevels blaze while centers stay rich emerald!
-  addPanel('#fffaf0', isVendome ? 6.8 : 9.2, [-14, 12, 13], [0, 0, 0], 4.2, 16);
+  // Crisp left-front key strip light elevated slightly so crystal bevels blaze while centers stay richly saturated!
+  addPanel(isAmber ? '#fff6ee' : '#fffaf0', isVendome ? 6.8 : 9.2, [-14, 12, 13], [0, 0, 0], 4.2, 16);
 
-  // Right-front champagne fill strip
-  addPanel('#ffe2ad', isVendome ? 5.2 : 6.8, [15, 9, 12], [0, 0, 0], 4.0, 14);
+  // Right-front champagne / warm rose fill strip
+  addPanel(isAmber ? '#ffdcc4' : '#ffe2ad', isVendome ? 5.2 : 6.8, [15, 9, 12], [0, 0, 0], 4.0, 14);
 
   // Sculpted dark negative-fill velvet flags on BOTH front (+Z) and back (-Z):
-  // Essential Cartier/VCA lightbox technique — gives 18K gold liquid amber-to-champagne contrast and
+  // Essential Cartier/VCA lightbox technique — gives 18K gold / rose-gold liquid sculptural contrast and
   // keeps dorsal watchmaker gears tack-sharp with zero blown-out reflection fog!
   addPanel('#080604', 1.0, [-7, -2, 16], [0, 0, 0], 5.5, 16);
   addPanel('#080604', 1.0, [8, 1, 15], [0, 0, 0], 5.5, 16);
@@ -167,14 +173,14 @@ export function createJewelryStudioEnv(renderer, mood = 'midnight') {
   addPanel('#080604', 1.0, [6.5, 1.5, -16], [0, 0, 0], 6.0, 16);
 
   // Rear crisp flanking rim softboxes (sculpts dorsal watchmaker gears & crystal rims without flat glare!)
-  addPanel('#eefff7', isBacklit ? 13.5 : 6.8, [-15, 8, -14], [0, 0, 0], 4.4, 15);
-  addPanel('#fff0cc', isBacklit ? 11.0 : 6.2, [15, 4, -14], [0, 0, 0], 4.4, 15);
+  addPanel(isAmber ? '#fff1e0' : '#eefff7', isBacklit ? 13.5 : 6.8, [-15, 8, -14], [0, 0, 0], 4.4, 15);
+  addPanel(isAmber ? '#ffe4c4' : '#fff0cc', isBacklit ? 11.0 : 6.2, [15, 4, -14], [0, 0, 0], 4.4, 15);
 
   // Subtle balanced rear soft studio panel (never overpowers dorsal watchmaker gears!)
-  addPanel('#f4fff9', isBacklit ? 6.5 : 1.35, [0, -1, -21], [0, 0, 0], 16, 14);
+  addPanel(isAmber ? '#fff4e6' : '#f4fff9', isBacklit ? 6.5 : 1.35, [0, -1, -21], [0, 0, 0], 16, 14);
 
-  // Warm antique-gold floor bounce panel
-  addPanel('#c99a48', isVendome ? 2.6 : 2.2, [0, -17, 5], [0, 0, 0], 18, 14);
+  // Warm antique-gold / rose-gold floor bounce panel
+  addPanel(isAmber ? '#d98f6c' : '#c99a48', isVendome ? 2.6 : 2.2, [0, -17, 5], [0, 0, 0], 18, 14);
 
   // High-HDR pinpoint diamond fire kickers (razor-sharp reflections on flat diamond facets!)
   const kickers = [
@@ -469,4 +475,49 @@ export function createJewelryMaterials() {
     rhodiumSeat,
     emeraldVeinDark,
   };
+}
+
+/**
+ * Switches the entire high-jewelry PBR material library in-place between editions:
+ * - 'emerald': 18K Vendôme Yellow Gold + Royal Colombian Muzo Emerald + Celadon + Frosted Mint Quartz
+ * - 'amber':   18K 5N Parisian Rose Gold + Imperial Mandarin Golden-Orange Amber + Honey Citrine + Frosted Champagne Quartz
+ */
+export function applyMaterialEdition(mats, edition = 'emerald') {
+  const isAmber = edition === 'amber';
+
+  // 18K Yellow Gold <-> 18K Champagne Rose Gold metalwork
+  mats.goldPolished.color.set(isAmber ? '#e8ae86' : '#dfae50');
+  mats.goldFiligree.color.set(isAmber ? '#de9e75' : '#d49e42');
+  mats.goldHorology.color.set(isAmber ? '#d49268' : '#ce973d');
+  mats.goldDarkRecess.color.set(isAmber ? '#241209' : '#181006');
+
+  // Deep translucent cabochon gemstones (eyes, abdomen drums, outer wing lunettes, hindwing arches)
+  const applyDeep = (m) => {
+    m.color.set(isAmber ? '#f5a00a' : '#00c462');
+    m.attenuationColor.set(isAmber ? '#c25d00' : '#004020');
+    m.attenuationDistance = isAmber ? 0.32 : 0.24;
+    m.specularColor.set(isAmber ? '#fff6e0' : '#dcfff0');
+    m.emissive.set(isAmber ? '#6e3200' : '#00381b');
+  };
+  applyDeep(mats.emeraldDeep);
+  applyDeep(mats.emeraldWingDeep);
+
+  // Pear-cut faceted swallowtail gemstone
+  mats.emeraldFaceted.color.set(isAmber ? '#f5a40e' : '#00c462');
+  mats.emeraldFaceted.attenuationColor.set(isAmber ? '#b85400' : '#004020');
+  mats.emeraldFaceted.attenuationDistance = isAmber ? 0.34 : 0.28;
+  mats.emeraldFaceted.specularColor.set(isAmber ? '#fff7e4' : '#dcfff0');
+  mats.emeraldFaceted.emissive.set(isAmber ? '#783800' : '#004020');
+
+  // Inner botanical translucent gradient petals (driven by dual baked vertex colors!)
+  mats.emeraldPale.attenuationColor.set(isAmber ? '#e89610' : '#007a3e');
+  mats.emeraldPale.attenuationDistance = isAmber ? 0.64 : 0.56;
+  mats.emeraldPale.specularColor.set(isAmber ? '#fff8e8' : '#ecfff6');
+  mats.emeraldPale.emissive.set(isAmber ? '#754200' : '#003018');
+
+  // Frosted sparkling crystal arches crowning the hindwing gemstone border
+  mats.emeraldFrosted.color.set(isAmber ? '#fff2d4' : '#c6fce0');
+  mats.emeraldFrosted.attenuationColor.set(isAmber ? '#de9524' : '#139e59');
+  mats.emeraldFrosted.attenuationDistance = isAmber ? 0.64 : 0.58;
+  mats.emeraldFrosted.emissive.set(isAmber ? '#5e3406' : '#063620');
 }

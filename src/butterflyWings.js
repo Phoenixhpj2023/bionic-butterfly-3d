@@ -45,12 +45,42 @@ function makeInnerPetalColorFn(pivotX, side, xMin = 0.65, xMax = 1.72) {
 }
 
 /**
+ * Smooth root-to-tip golden-amber botanical crystal gradient for the 18K Rose Gold & Amber Edition:
+ * Rich luminous honey-amber at thorax root -> warm sunlit apricot-citrine -> creamy champagne-ivory tips!
+ */
+function makeInnerPetalAmberColorFn(pivotX, side, xMin = 0.65, xMax = 1.72) {
+  const rootAmber = new THREE.Color('#e8940c');
+  const midCitrine = new THREE.Color('#f7ca56');
+  const tipChampagne = new THREE.Color('#fbf0d2');
+  return (lx, _ly, rimT, outCol) => {
+    const wx = Math.abs(lx) + pivotX;
+    const u = Math.max(0, Math.min(1, (wx - xMin) / (xMax - xMin)));
+    if (u < 0.44) {
+      outCol.copy(rootAmber).lerp(midCitrine, u / 0.44);
+    } else {
+      outCol.copy(midCitrine).lerp(tipChampagne, (u - 0.44) / 0.56);
+    }
+    const rimShade = 0.80 + 0.20 * Math.min(1, rimT * 1.45);
+    outCol.multiplyScalar(rimShade);
+  };
+}
+
+/**
  * Soft pale celadon gradient for two-tone sub-apex & outer-shoulder pale crystal cells (#1, #15).
  */
 function paleCellColorFn(_lx, _ly, rimT, outCol) {
   const rimCol = new THREE.Color('#2ab56a');
   const coreCol = new THREE.Color('#c8fae0');
   outCol.copy(rimCol).lerp(coreCol, Math.pow(Math.min(1, rimT), 0.70));
+}
+
+/**
+ * Soft pale champagne-apricot gradient for cells #1 & #15 in the 18K Rose Gold & Amber Edition.
+ */
+function paleCellAmberColorFn(_lx, _ly, rimT, outCol) {
+  const rimCol = new THREE.Color('#e09318');
+  const coreCol = new THREE.Color('#fcf0cf');
+  outCol.copy(rimCol).lerp(coreCol, Math.pow(Math.min(1, rimT), 0.68));
 }
 
 /**
@@ -144,13 +174,14 @@ function buildForewing(side, mats, diamondGeo, solitaireGeo = diamondGeo) {
   // 4. ALL 11 PIXEL-EXACT SCULPTED 3D DOMED CABOCHON CRYSTALS ON FOREWING!
   // =========================================================================
   const innerPetalColorFn = makeInnerPetalColorFn(pivotX, side, 0.62, 1.66);
+  const innerPetalAmberFn = makeInnerPetalAmberColorFn(pivotX, side, 0.62, 1.66);
 
   for (const c of WING_BLUEPRINT.foreCrystals) {
     const localPts = toLocal(c.pts, true);
     const isInnerPetal = c.id === 6 || c.id === 8 || c.id === 10;
 
     if (c.type === 'deep') {
-      // Plump glossy royal Colombian emerald cabochon with deep shadowed bezel rim!
+      // Plump glossy royal cabochon with deep shadowed bezel rim!
       wingGroup.add(
         createSculptedCabochonCrystal(localPts, mats.emeraldWingDeep, mats.goldFiligree, camberFn, {
           domeHeight: 0.074,
@@ -170,7 +201,7 @@ function buildForewing(side, mats, diamondGeo, solitaireGeo = diamondGeo) {
         tint: 'emerald',
       });
     } else {
-      // Translucent botanical root-to-tip emerald-celadon crystal (#6, #8, #10) or sub-apex pale drop (#1)
+      // Translucent botanical root-to-tip crystal (#6, #8, #10) or sub-apex pale drop (#1)
       wingGroup.add(
         createSculptedCabochonCrystal(localPts, mats.emeraldPale, mats.goldFiligree, camberFn, {
           domeHeight: isInnerPetal ? 0.058 : 0.054,
@@ -178,6 +209,7 @@ function buildForewing(side, mats, diamondGeo, solitaireGeo = diamondGeo) {
           maxEdge: isInnerPetal ? 0.13 : 0.11,
           bezelRadius: 0.026,
           colorFn: isInnerPetal ? innerPetalColorFn : paleCellColorFn,
+          altColorFn: isInnerPetal ? innerPetalAmberFn : paleCellAmberColorFn,
           botanicalGrooves: c.id === 6 || c.id === 8 ? foreBotanicalLocal : null,
         })
       );
@@ -351,6 +383,7 @@ function buildHindwing(side, mats, diamondGeo, pearEmeraldGeo, solitaireGeo = di
   //    (3 Inner Botanical Petals + 5 Frosted Sparkling Arches + 7 Concave-Arched Emerald Bays!)
   // =========================================================================
   const hindInnerColorFn = makeInnerPetalColorFn(pivotX, side, 0.68, 1.82);
+  const hindInnerAmberFn = makeInnerPetalAmberColorFn(pivotX, side, 0.68, 1.82);
   const dummy = new THREE.Object3D();
 
   for (const c of WING_BLUEPRINT.hindCrystals) {
@@ -358,7 +391,7 @@ function buildHindwing(side, mats, diamondGeo, pearEmeraldGeo, solitaireGeo = di
     const isInnerPetal = c.id === 11 || c.id === 13 || c.id === 14;
 
     if (c.type === 'deep') {
-      // Plump concave-arched deep Colombian emerald stained-glass cabochon!
+      // Plump concave-arched deep royal stained-glass cabochon!
       wingGroup.add(
         createSculptedCabochonCrystal(localPts, mats.emeraldWingDeep, mats.goldFiligree, camberFn, {
           domeHeight: 0.072,
@@ -378,7 +411,7 @@ function buildHindwing(side, mats, diamondGeo, pearEmeraldGeo, solitaireGeo = di
         tint: 'emerald',
       });
     } else if (c.type === 'frosted') {
-      // Luminous frosted mint-quartz crystal arch dusted with tiny micro-pavé sparkle diamonds!
+      // Luminous frosted quartz crystal arch dusted with tiny micro-pavé sparkle diamonds!
       wingGroup.add(
         createSculptedCabochonCrystal(localPts, mats.emeraldFrosted, mats.goldFiligree, camberFn, {
           domeHeight: 0.048,
@@ -408,7 +441,7 @@ function buildHindwing(side, mats, diamondGeo, pearEmeraldGeo, solitaireGeo = di
         }
       }
     } else {
-      // Translucent botanical root-to-tip emerald-celadon petals (#11, #13, #14) & upper-side celadon bay (#15)
+      // Translucent botanical root-to-tip petals (#11, #13, #14) & upper-side pale bay (#15)
       wingGroup.add(
         createSculptedCabochonCrystal(localPts, mats.emeraldPale, mats.goldFiligree, camberFn, {
           domeHeight: isInnerPetal ? 0.060 : 0.058,
@@ -416,6 +449,7 @@ function buildHindwing(side, mats, diamondGeo, pearEmeraldGeo, solitaireGeo = di
           maxEdge: isInnerPetal ? 0.13 : 0.11,
           bezelRadius: 0.026,
           colorFn: isInnerPetal ? hindInnerColorFn : paleCellColorFn,
+          altColorFn: isInnerPetal ? hindInnerAmberFn : paleCellAmberColorFn,
           botanicalGrooves: c.id === 13 ? hindBotanicalLocal : null,
         })
       );
